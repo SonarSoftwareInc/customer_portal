@@ -27,7 +27,7 @@ class AppConfigController extends Controller
             return redirect()->back()->withErrors(utrans('errors.tooManyFailedAuthenticationAttempts', [], $request));
         }
 
-        if ($systemSetting->settings_key && $systemSetting->settings_key == $request->input('key')) {
+        if ($systemSetting->settings_key && hash_equals($systemSetting->settings_key, $request->input('key'))) {
             $this->resetThrottleValue('settings', $request->getClientIp());
             $request->session()->put('settings_authenticated', 1);
 
