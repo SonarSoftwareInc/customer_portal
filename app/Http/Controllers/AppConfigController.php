@@ -95,11 +95,20 @@ class AppConfigController extends Controller
             }
 
             if ($request->hasFile('fcclabels')) {
-                $request->file('fcclabels');
-                $request->file('fcclabels')->move(base_path('public/assets/fcclabels/'), 'labels.zip');
                 $zip = new ZipArchive;
-                if ($zip->open(base_path('public/assets/fcclabels/labels.zip')) === TRUE) {
-                    $zip->extractTo(base_path('public/assets/fcclabels/'));
+                if ($zip->open($request->file('fcclabels')->getRealPath()) === TRUE) {
+                    // This directory is under the web root, where nginx executes any .php file.
+                    // Write only the label files BillingController looks up, nothing else from the archive.
+                    for ($i = 0; $i < $zip->numFiles; $i++) {
+                        $name = $zip->getNameIndex($i);
+                        if (! preg_match('/^label_\d+_\d+\.svg\z/', $name)) {
+                            continue;
+                        }
+                        $contents = $zip->getFromIndex($i);
+                        if ($contents !== false) {
+                            file_put_contents(base_path('public/assets/fcclabels/'.$name), $contents);
+                        }
+                    }
                     $zip->close();
                 } else {
                     echo 'failed';
