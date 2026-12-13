@@ -117,13 +117,13 @@ class AuthenticationController extends Controller
 
         if ($creationToken === null) {
             $creationToken = new CreationToken([
-                'token' => uniqid(),
+                'token' => \Illuminate\Support\Str::random(32),
                 'email' => strtolower($result->email_address),
                 'account_id' => $result->account_id,
                 'contact_id' => $result->contact_id,
             ]);
         } else {
-            $creationToken->token = uniqid();
+            $creationToken->token = \Illuminate\Support\Str::random(32);
         }
 
         $creationToken->save();
@@ -263,13 +263,13 @@ class AuthenticationController extends Controller
 
         if ($passwordReset === null) {
             $passwordReset = new PasswordReset([
-                'token' => uniqid(),
+                'token' => \Illuminate\Support\Str::random(32),
                 'email' => $result->email_address,
                 'contact_id' => $result->contact_id,
                 'account_id' => $result->account_id,
             ]);
         } else {
-            $passwordReset->token = uniqid();
+            $passwordReset->token = \Illuminate\Support\Str::random(32);
         }
 
         $passwordReset->save();

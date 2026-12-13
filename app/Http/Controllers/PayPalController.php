@@ -78,7 +78,7 @@ class PayPalController extends Controller
              */
             ->setInvoiceNumber(uniqid('', true));
 
-        $tempToken = new PaypalTemporaryToken(['account_id' => get_user()->account_id, 'token' => uniqid('', true)]);
+        $tempToken = new PaypalTemporaryToken(['account_id' => get_user()->account_id, 'token' => \Illuminate\Support\Str::random(32)]);
         $tempToken->save();
 
         $redirectUrls = new RedirectUrls();
