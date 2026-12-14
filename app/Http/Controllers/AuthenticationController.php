@@ -117,13 +117,13 @@ class AuthenticationController extends Controller
 
         if ($creationToken === null) {
             $creationToken = new CreationToken([
-                'token' => uniqid(),
+                'token' => \Illuminate\Support\Str::random(32),
                 'email' => strtolower($result->email_address),
                 'account_id' => $result->account_id,
                 'contact_id' => $result->contact_id,
             ]);
         } else {
-            $creationToken->token = uniqid();
+            $creationToken->token = \Illuminate\Support\Str::random(32);
         }
 
         $creationToken->save();
@@ -168,10 +168,18 @@ class AuthenticationController extends Controller
      */
     public function showCreationForm($token, Request $request): Factory|View|RedirectResponse
     {
+        if ($this->getThrottleValue('create_account', hash('sha256', $request->getClientIp())) > 10) {
+            return redirect()
+                ->action([\App\Http\Controllers\AuthenticationController::class, 'showRegistrationForm'])
+                ->withErrors(utrans('errors.tooManyFailedCreationAttempts', [], $request));
+        }
+
         $creationToken = CreationToken::where('token', '=', trim($token))
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
         if ($creationToken === null) {
+            $this->incrementThrottleValue('create_account', hash('sha256', $request->getClientIp()));
+
             return redirect()
                 ->action([\App\Http\Controllers\AuthenticationController::class, 'showRegistrationForm'])
                 ->withErrors(utrans('errors.invalidToken', [], $request));
@@ -185,7 +193,7 @@ class AuthenticationController extends Controller
      */
     public function createAccount(AccountCreationRequest $request, $token): RedirectResponse
     {
-        if ($this->getThrottleValue('create_account', hash('sha256', $token.$request->getClientIp())) > 10) {
+        if ($this->getThrottleValue('create_account', hash('sha256', $request->getClientIp())) > 10) {
             return redirect()->back()->withErrors(utrans('errors.tooManyFailedCreationAttempts', [], $request));
         }
 
@@ -193,7 +201,7 @@ class AuthenticationController extends Controller
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
         if ($creationToken === null) {
-            $this->incrementThrottleValue('email_lookup', hash('sha256', $token.$request->getClientIp()));
+            $this->incrementThrottleValue('create_account', hash('sha256', $request->getClientIp()));
 
             return redirect()
                 ->action([\App\Http\Controllers\AuthenticationController::class, 'showRegistrationForm'])
@@ -201,7 +209,7 @@ class AuthenticationController extends Controller
         }
 
         if (strtolower(trim($creationToken->email)) != strtolower(trim($request->input('email')))) {
-            $this->incrementThrottleValue('email_lookup', hash('sha256', $token.$request->getClientIp()));
+            $this->incrementThrottleValue('create_account', hash('sha256', $request->getClientIp()));
 
             return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request))->withInput();
         }
@@ -224,7 +232,7 @@ class AuthenticationController extends Controller
 
         $creationToken->delete();
 
-        $this->resetThrottleValue('email_lookup', hash('sha256', $token.$request->getClientIp()));
+        $this->resetThrottleValue('create_account', hash('sha256', $request->getClientIp()));
 
         return redirect()
             ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
@@ -263,13 +271,13 @@ class AuthenticationController extends Controller
 
         if ($passwordReset === null) {
             $passwordReset = new PasswordReset([
-                'token' => uniqid(),
+                'token' => \Illuminate\Support\Str::random(32),
                 'email' => $result->email_address,
                 'contact_id' => $result->contact_id,
                 'account_id' => $result->account_id,
             ]);
         } else {
-            $passwordReset->token = uniqid();
+            $passwordReset->token = \Illuminate\Support\Str::random(32);
         }
 
         $passwordReset->save();
@@ -310,10 +318,18 @@ class AuthenticationController extends Controller
      */
     public function showNewPasswordForm($token, Request $request): Factory|View|RedirectResponse
     {
+        if ($this->getThrottleValue('password_update', hash('sha256', $request->getClientIp())) > 5) {
+            return redirect()
+                ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+                ->withErrors(utrans('errors.tooManyFailedPasswordResets', [], $request));
+        }
+
         $passwordReset = PasswordReset::where('token', '=', $token)
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
         if ($passwordReset === null) {
+            $this->incrementThrottleValue('password_update', hash('sha256', $request->getClientIp()));
+
             return redirect()
                 ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
                 ->withErrors(utrans('errors.resetTokenNotValid', [], $request));
@@ -335,7 +351,7 @@ class AuthenticationController extends Controller
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
         if ($passwordReset === null) {
-            $this->incrementThrottleValue('password_update', hash('sha256', $token.$request->getClientIp()));
+            $this->incrementThrottleValue('password_update', hash('sha256', $request->getClientIp()));
 
             return redirect()
                 ->action([\App\Http\Controllers\AuthenticationController::class, 'showResetPasswordForm'])
@@ -343,7 +359,7 @@ class AuthenticationController extends Controller
         }
 
         if ($passwordReset->email != $request->input('email')) {
-            $this->incrementThrottleValue('password_update', hash('sha256', $token.$request->getClientIp()));
+            $this->incrementThrottleValue('password_update', hash('sha256', $request->getClientIp()));
 
             return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request));
         }
@@ -367,7 +383,7 @@ class AuthenticationController extends Controller
 
         $passwordReset->delete();
 
-        $this->resetThrottleValue('password_update', hash('sha256', $token.$request->getClientIp()));
+        $this->resetThrottleValue('password_update', hash('sha256', $request->getClientIp()));
 
         return redirect()
             ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
