@@ -1,4 +1,4 @@
-<script nonce="<?php echo csp_nonce(); ?>">
+<script nonce="<?php echo app('csp-nonce'); ?>">
     jQuery(document).ready(function(){
 
         $("<?php echo $validator['selector']; ?>").validate({

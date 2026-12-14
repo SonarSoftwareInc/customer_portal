@@ -1,6 +1,6 @@
 @extends('layouts.full')
 @section('content')
-<style nonce="{{ csp_nonce() }}">
+<style @cspNonce>
    #usage-progressbar { width: {{$usagePercentage}}% }
 </style>
 <div class="container-fluid">
@@ -98,7 +98,7 @@
 </div>
 @endsection
 @section('additionalJS')
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    var historicalUsage = {!! $historicalUsage !!};
    var dataUsageLabel = '{{utrans("data_usage.usage")}}';
 </script>

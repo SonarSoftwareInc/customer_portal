@@ -62,7 +62,7 @@
                         <label>
                            Logo
                         </label> <br>
-                        {!! Form::file('image', null, ['class' => 'form-control']) !!}
+                        {!! Form::file('image') !!}
                      </div>
                   </div>
                </div>
@@ -72,7 +72,7 @@
                         <label>
                            Branding Cover
                         </label> <br>
-                        {!! Form::file('cover', null, ['class' => 'form-control']) !!}
+                        {!! Form::file('cover') !!}
                      </div>
                   </div>
                </div>
@@ -82,7 +82,7 @@
                         <label>
                            FCC Label Zip File (<a href="https://fcclabel.sonar.software">fcclabel.sonar.software</a>)
                         </label> <br>
-                        {!! Form::file('fcclabels', null, ['class' => 'form-control']) !!}
+                        {!! Form::file('fcclabels') !!}
                      </div>
                   </div>
                </div>
@@ -767,7 +767,7 @@
 <script src="/assets/libs/tinymce/tinymce.min.js"></script>
 <script src="/assets/libs/tinymce/jquery.tinymce.min.js"></script>
 
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    $(function() {
       $('[data-toggle="tooltip"]').tooltip()
    })

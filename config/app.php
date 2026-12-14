@@ -155,7 +155,7 @@ return [
         App\Providers\ComposerServiceProvider::class,
         \App\Providers\LanguageServiceProvider::class,
         /** Vendors */
-        Collective\Html\HtmlServiceProvider::class,
+        LaravelLux\Html\HtmlServiceProvider::class,
         Proengsoft\JsValidation\JsValidationServiceProvider::class,
         Mariuzzo\LaravelJsLocalization\LaravelJsLocalizationServiceProvider::class,
     ])->toArray(),
@@ -176,8 +176,8 @@ return [
         /* Custom */
         'Formatter' => App\Facades\Formatter::class,
         /* Vendors */
-        'Form' => Collective\Html\FormFacade::class,
-        'Html' => Collective\Html\HtmlFacade::class,
+        'Form' => LaravelLux\Html\FormFacade::class,
+        'Html' => LaravelLux\Html\HtmlFacade::class,
         'JsValidator' => Proengsoft\JsValidation\Facades\JsValidatorFacade::class,
     ])->toArray(),
 

@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class AddSecurityHeaders
 {
-    public function handle(Request $request, Closure $next, string $customPolicyClass = null)
+    public function handle(Request $request, Closure $next, ?string $customPolicyClass = null)
     {
         $response = $next($request);
         $response->header('X-Content-Type-Options', 'nosniff', true);

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec /usr/sbin/php-fpm8.2 -F
+exec /usr/sbin/php-fpm8.4 -F
