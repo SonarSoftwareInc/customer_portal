@@ -1,40 +1,63 @@
 # Upgrading
 
-## December 2026: restricting forwarded headers (optional, recommended)
+## December 2026: new optional security setting for client IP detection
 
-**No action is required. Existing portals keep working exactly as before.**
+**This update adds an optional security setting, `TRUSTED_PROXIES_ENABLED`. It is off on existing portals, which keep
+working as before. We recommend turning it on if customers connect to your portal server directly.**
 
-By default the portal accepts `X-Forwarded-For` and similar headers from whichever address connects to it. On a portal
-that customers reach directly (the standard installation), this lets a client choose the IP address that the limits on
-failed login, sign-up and password reset attempts are counted against. A new setting, `TRUSTED_PROXIES_ENABLED`, turns
-this off. New installations have it on; existing portals have it off until you turn it on.
+The update also makes two security improvements that apply automatically: sign-up and password reset links now use
+long random tokens, and the limits on failed attempts on those links now work.
 
-To turn it on, edit the `.env` file in your `customer_portal` directory:
+### What the setting does
 
-1. Add this line:
+The portal limits failed login, sign-up and password reset attempts per client IP address. By default it accepts
+`X-Forwarded-For` and similar headers from whichever address connects to it. On a portal that customers reach directly
+(the standard installation), this lets a client choose the IP address those limits are counted against, and so avoid
+them. With `TRUSTED_PROXIES_ENABLED=true` the portal ignores these headers unless they come from a proxy you list.
+
+New installations have the setting on. Existing portals have it off until you turn it on.
+
+### Customers connect to the portal directly (standard installation)
+
+Turn the setting on. Edit the `.env` file in your `customer_portal` directory and add this line:
+
+```
+TRUSTED_PROXIES_ENABLED=true
+```
+
+Then recreate the container so it picks up the setting:
+
+```
+sudo docker-compose up -d
+```
+
+### The portal is behind a load balancer, reverse proxy, CDN or tunnel
+
+The best protection here is on your network: make sure the portal server only accepts connections from your proxy, so
+nobody can go around it. If that is the case you can leave the setting off; the portal already sees each customer's
+real address.
+
+If the portal server can also be reached directly, either close that off or turn the setting on and list your proxy:
+
+1. Add these lines to `.env`, without quotes, using the addresses or CIDR ranges your proxy connects from:
 	```
 	TRUSTED_PROXIES_ENABLED=true
-	```
-
-2. **Only if your portal is reached through a load balancer, reverse proxy, CDN or tunnel** (for example Cloudflare
-	Tunnel), also add one line, without quotes, listing the addresses or CIDR ranges your proxy connects from:
-	```
 	TRUSTED_PROXIES=192.0.2.10,198.51.100.0/24
 	```
-	If nothing but the proxy can reach the portal, you can use `TRUSTED_PROXIES=*` instead. If requests pass through
-	more than one proxy, list the addresses of all of them rather than using `*`.
+	If requests pass through more than one proxy, list the addresses of all of them. `TRUSTED_PROXIES=*` trusts
+	whichever address connects, so only use it when nothing but the proxy can reach the portal.
 
-	If you skip this step on a portal behind a proxy, the portal treats the proxy as the client: every customer then
-	shares the same limits on failed sign-up and password reset attempts, so one person's failed attempts can briefly
-	lock those pages for everyone.
-
-	With `TRUSTED_PROXIES_ENABLED=true` the portal also stops using `X-Forwarded-Host`, so your proxy must pass the
-	original `Host` header through. Most do by default; in nginx this is `proxy_set_header Host $host;`.
-
-3. Recreate the container so it picks up the settings:
+2. Recreate the container:
 	```
 	sudo docker-compose up -d
 	```
+
+Do not turn the setting on behind a proxy without setting `TRUSTED_PROXIES`. The portal would treat the proxy as the
+client, so all customers would share the same limits on failed attempts and one person's failures could briefly lock
+sign-up and password reset for everyone.
+
+With the setting on, the portal also stops using `X-Forwarded-Host`, so your proxy must pass the original `Host` header
+through. Most do by default; in nginx this is `proxy_set_header Host $host;`.
 
 ## Framework upgrade
 
