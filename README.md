@@ -59,6 +59,10 @@ The API username and API password you are prompted for are credentials for your 
 
 After the setup process is complete, your instance should be up and running. You can navigate to the settings URL (which is `/settings` on the domain you setup, e.g. `https://portal.myisp.com/settings`) and use the settings key that should have been generated for you with the installation script.
 
+## Running behind a proxy
+
+The standard installation expects customers to connect to the portal server directly. If you put a load balancer, reverse proxy, CDN or tunnel in front of a portal that has `TRUSTED_PROXIES_ENABLED=true` in its `.env` file (new installations do), also set `TRUSTED_PROXIES` there so the portal can see each customer's real IP address. See [UPGRADE.md](UPGRADE.md) for details.
+
 ## Common tasks
 
 Starting the customer portal:
