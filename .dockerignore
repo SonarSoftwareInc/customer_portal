@@ -20,3 +20,7 @@ storage/framework/views/**
 storage/logs/*
 tests
 vendor
+branding
+update.sh
+backup.sh
+MULTI_INSTANCE.md

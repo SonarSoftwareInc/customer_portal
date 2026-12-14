@@ -1,33 +1,57 @@
-version: '3.6'
+# Sonar Customer Portal - Declaration Networks fork.
+#
+# One clone of this repo = one portal instance. Several instances can share a host because
+# everything instance-specific comes from that clone's .env (written by ./install.sh):
+#   COMPOSE_PROJECT_NAME  portal-<instance>       (Compose project, network and volume prefix)
+#   INSTANCE              e.g. nb                  (container sonar-portal-nb, image dn-customerportal:nb)
+#   BIND_IP               private IP on this host  (ports 80/443 are published on this IP only)
+#   APP_KEY NGINX_HOST API_USERNAME API_PASSWORD SONAR_URL EMAIL_ADDRESS   (portal settings)
+#
+# Differences from SonarSoftwareInc/customer_portal:
+#   - the app image is BUILT from this clone (so fork customizations ship), tagged per instance
+#   - container name and bind IP are per instance
+#   - logo, cover image and FCC labels live in ./branding (not tracked by git) per instance
+#   - no watchtower: updates come from this fork via ./update.sh (git pull + rebuild)
+#   - redis moved from 7.0.11 to the patched 7.4 line; log rotation on every container
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: sonarsoftware/customerportal:next
-    container_name: sonar-customerportal
+    image: dn-customerportal:${INSTANCE:-default}
+    pull_policy: build
+    container_name: sonar-portal-${INSTANCE:-default}
     restart: always
     tty: true
     ports:
-      - "80:80"
-      - "443:443"
+      - "${BIND_IP:-0.0.0.0}:80:80"
+      - "${BIND_IP:-0.0.0.0}:443:443"
     volumes:
       - ./data/certbot/conf:/etc/letsencrypt
       - ./data/certbot/www:/var/www/certbot
-      - ./public/assets/img/logo.png:/var/www/html/public/assets/img/logo.png
-      - ./public/assets/img/cover.png:/var/www/html/public/assets/img/cover.png
-      - ./public/assets/fcclabels:/var/www/html/public/assets/fcclabels
+      - ./branding/logo.png:/var/www/html/public/assets/img/logo.png
+      - ./branding/cover.png:/var/www/html/public/assets/img/cover.png
+      - ./branding/fcclabels:/var/www/html/public/assets/fcclabels
       - storage:/var/www/html/storage
     env_file:
-     - .env
+      - .env
     environment:
       REDIS_HOST: redis
+    logging: *logging
     depends_on:
       - redis
 
   redis:
-    image: redis:7.0.11-alpine
+    image: redis:7.4-alpine
     restart: always
+    logging: *logging
 
   certbot:
     image: certbot/certbot
@@ -36,13 +60,7 @@ services:
     volumes:
       - ./data/certbot/conf:/etc/letsencrypt
       - ./data/certbot/www:/var/www/certbot
-
-  watchtower:
-    image: v2tec/watchtower
-    restart: always
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    command: sonar-customerportal
+    logging: *logging
 
 volumes:
   storage:

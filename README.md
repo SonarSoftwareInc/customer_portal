@@ -4,6 +4,10 @@
 
 This is a prebuilt and self-hosted customer portal for [Sonar](https://sonar.software).
 
+> **Declaration Networks fork:** this fork runs several portal instances on one host and builds the
+> image from this repo so our customizations ship. Use [MULTI_INSTANCE.md](MULTI_INSTANCE.md) instead of
+> the Quick start below; `install.sh`, `update.sh` and `backup.sh` here are the multi-instance versions.
+
 ## Quick start
 
 These instructions will get you set up and running with SSL through [LetsEncrypt](https://letsencrypt.org) as well as automatic updates provided by [Watchtower](https://github.com/v2tec/watchtower).
