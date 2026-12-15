@@ -28,7 +28,9 @@ return [
      * comma-separated list of the proxy addresses or CIDR ranges, or "*" to
      * trust whichever address connects to the portal, and only when nothing
      * but the proxy can reach the portal.
+     *
+     * Must not be null: Laravel applies its own defaults to a null list.
      */
-    'proxies' => env('TRUSTED_PROXIES'),
+    'proxies' => env('TRUSTED_PROXIES') ?? '',
 
 ];
