@@ -6,13 +6,15 @@ If you are setting up a new instance of the customer portal, you will automatica
 
 If you are running an existing deployment of the customer portal, manual action is required:
 
+**If your installation still runs Watchtower (it predates the move to WUD), follow "Migrating an existing installation" in [README.md](README.md#migrating-an-existing-installation) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
+
 **Please ensure you are on a version of Ubuntu newer than 16.**
 To upgrade, follow the instructions from our knowledge base:
 https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrades
 
 1. Stop the customer portal by running
 	```
-	sudo docker-compose down
+	sudo docker compose down
 	```
 
 2. Update the docker-compose.yml file so that
@@ -28,7 +30,7 @@ https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrad
 
 4. Start the customer portal
 	```
-	sudo docker-compose up -d
+	sudo docker compose up -d
 	```
 4. Verify that your customer portal is functional by visiting it in a browser. If you are able to load and navigate around, it should be good to go!
 

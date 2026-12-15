@@ -30,7 +30,13 @@ fi
 if ! docker compose version >/dev/null 2>&1; then
     echo "### Docker Compose v2 is not available, installing it now..."
     apt-get update
-    apt-get install -y docker-compose-plugin
+    # docker-compose-plugin comes from Docker's apt repository. Hosts running
+    # Ubuntu's own docker.io package get Compose v2 as docker-compose-v2 instead.
+    apt-get install -y docker-compose-plugin || apt-get install -y docker-compose-v2
+fi
+if ! docker compose version >/dev/null 2>&1; then
+    echo "### Docker Compose v2 could not be installed. Install it, then run this script again."
+    exit 1
 fi
 COMPOSE="docker compose"
 
@@ -39,10 +45,13 @@ if [ -f .env ]; then
     echo
     [[ ! $REPLY =~ ^[Yy]$ ]] && exit 1;
 
-    $COMPOSE stop
     sed -i '/API_PASSWORD=/d' .env
-
     source .env
+
+    # A .env written before the move to WUD has no WUD_ADMIN_PASSWORD, and
+    # docker compose refuses to run any command without it.
+    export WUD_ADMIN_PASSWORD="${WUD_ADMIN_PASSWORD:-$(head -c24 /dev/urandom | base64 | tr -d '/+=')}"
+    $COMPOSE stop
 fi
 
 if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
@@ -53,23 +62,38 @@ fi
 
 APP_KEY="base64:$(head -c32 /dev/urandom | base64)";
 WUD_ADMIN_PASSWORD="${WUD_ADMIN_PASSWORD:-$(head -c24 /dev/urandom | base64 | tr -d '/+=')}";
-read -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}" NGINX_HOST
-read -ep "Enter Your API Username: " -i "${API_USERNAME:-}" API_USERNAME
-read -esp "Enter Your API Password (output will not be displayed): " API_PASSWORD
+# The values are written to .env single-quoted (see below), so they cannot
+# contain a single quote. Ask again rather than exit: on a re-run the stack has
+# already been stopped.
+ask() {
+    local var=$1
+    shift
+    while :; do
+        read "$@" "${var?}"
+        [[ ${!var} != *"'"* ]] && return
+        echo
+        echo "### This value cannot contain a single quote ('). Please enter it again."
+    done
+}
+ask NGINX_HOST -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}"
+ask API_USERNAME -ep "Enter Your API Username: " -i "${API_USERNAME:-}"
+ask API_PASSWORD -esp "Enter Your API Password (output will not be displayed): "
 echo
-read -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}" SONAR_URL
-read -ep "Enter your email address: "  -i "${EMAIL_ADDRESS:-}" EMAIL_ADDRESS
+ask SONAR_URL -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}"
+ask EMAIL_ADDRESS -ep "Enter your email address: " -i "${EMAIL_ADDRESS:-}"
 
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
 
+# Values are written single-quoted: Docker Compose v2 expands $NAME and drops
+# anything after " #" in unquoted .env values, which would corrupt passwords.
 cat <<- EOF > ".env"
-        APP_KEY=$APP_KEY
-        NGINX_HOST=$NGINX_HOST
-        API_USERNAME=$API_USERNAME
-        API_PASSWORD=$API_PASSWORD
-        SONAR_URL=$TRIMMED_SONAR_URL
-        EMAIL_ADDRESS=$EMAIL_ADDRESS
-        WUD_ADMIN_PASSWORD=$WUD_ADMIN_PASSWORD
+        APP_KEY='$APP_KEY'
+        NGINX_HOST='$NGINX_HOST'
+        API_USERNAME='$API_USERNAME'
+        API_PASSWORD='$API_PASSWORD'
+        SONAR_URL='$TRIMMED_SONAR_URL'
+        EMAIL_ADDRESS='$EMAIL_ADDRESS'
+        WUD_ADMIN_PASSWORD='$WUD_ADMIN_PASSWORD'
 EOF
 
 export APP_KEY

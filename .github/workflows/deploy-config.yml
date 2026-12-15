@@ -1,0 +1,15 @@
+name: deploy-config
+on: [push]
+jobs:
+  deploy-config:
+    name: runner / deploy config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code.
+        uses: actions/checkout@v4
+
+      - name: Check install.sh syntax.
+        run: bash -n install.sh
+
+      - name: Validate docker-compose.yml against .env.example.
+        run: cp .env.example .env && docker compose config --quiet

@@ -21,6 +21,8 @@ services:
      - .env
     environment:
       REDIS_HOST: redis
+      # .env also holds the self-updater's password; keep it out of the portal.
+      WUD_ADMIN_PASSWORD: ""
     labels:
       - wud.watch=true
       - wud.watch.digest=true
@@ -43,6 +45,10 @@ services:
     image: getwud/wud:9
     container_name: selfupdater
     restart: always
+    # Its own network: the updater only needs the Docker socket and the
+    # registry, never the internet-facing portal containers.
+    networks:
+      - selfupdater
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./docker-compose.yml:/wud/docker-compose.yml
@@ -65,6 +71,9 @@ services:
       - WUD_SERVER_ENABLED=false
       - WUD_AUTH_ADMIN_USER=${WUD_ADMIN_USER:-admin}
       - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see the Upgrading section of README.md}
+
+networks:
+  selfupdater:
 
 volumes:
   storage:
