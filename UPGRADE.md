@@ -6,7 +6,7 @@ If you are setting up a new instance of the customer portal, you will automatica
 
 If you are running an existing deployment of the customer portal, manual action is required:
 
-**If your installation still runs Watchtower (it predates the move to WUD), follow "Migrating an existing installation" in [README.md](README.md#migrating-an-existing-installation) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
+**If your installation still runs Watchtower (it predates the move to WUD), follow [MIGRATION.md](MIGRATION.md) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
 
 **Please ensure you are on a version of Ubuntu newer than 16.**
 To upgrade, follow the instructions from our knowledge base:

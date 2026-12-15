@@ -10,7 +10,7 @@ These instructions will get you set up and running with SSL through [LetsEncrypt
 
 **_If you are a current Sonar customer, and you need assistance with any part of this process, please don't hesitate to reach out to support@sonar.software for help. We are more than happy to help you get your portal setup!_**
 
-> **Already running the customer portal?** Installations that still use Watchtower for updates need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. If `sudo docker ps -a` lists a `watchtower` container, or `docker-compose` fails with `client version 1.36 is too old`, follow [Migrating an existing installation](#migrating-an-existing-installation).
+> **Already running the customer portal?** Installations that still use Watchtower for updates need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. If `sudo docker ps -a` lists a `watchtower` container, or `docker-compose` fails with `client version 1.36 is too old`, follow the steps in [MIGRATION.md](MIGRATION.md).
 
 You'll need a machine running Ubuntu 18 or 22 x64. **Please note that the customer portal will not work Ubuntu 19, as Docker is currently unsupported.** The installation script currently assumes a Debian-based distro. We recommend a minimum of 2 vCPUs, at least 2GB of RAM, and at least 25 GB of storage.
 
@@ -120,45 +120,7 @@ To turn the dashboard off again, run `sudo rm docker-compose.override.yml && sud
 
 ### Migrating an existing installation
 
-Installations created before the move to WUD need a one-time manual migration. Symptoms that you need this: `docker-compose` fails with `client version 1.36 is too old` or with `Supported filenames: docker-compose.yml, docker-compose.yaml`.
-
-From the `customer_portal` directory:
-
-1. **Install Docker Compose v2.** The installer used to pin the standalone `docker-compose` v1 binary, which speaks an API version that Docker Engine 29 and newer reject. This is what blocks installs and restarts.
-
-   ```
-   sudo apt-get update && (sudo apt-get install -y docker-compose-plugin || sudo apt-get install -y docker-compose-v2)
-   ```
-
-   `docker-compose-plugin` comes from Docker's own package repository; if Docker was installed from Ubuntu's `docker.io` package, the second command installs Ubuntu's `docker-compose-v2` instead. Use `docker compose` (a space, no hyphen) from here on. You can remove the old binary with `sudo rm -f /usr/local/bin/docker-compose`.
-
-2. **Pull the latest repository changes.**
-
-   ```
-   git pull
-   ```
-
-   If `git pull` stops because of local changes to `docker-compose.yml` (for example edits made by following `UPGRADE.md`), run `git stash` and then `git pull` again. The new `docker-compose.yml` already uses the `:next` image and keeps the FCC labels directory.
-
-3. **Add `WUD_ADMIN_PASSWORD` to your `.env`.** WUD requires an administrator account and will not start without one. The password is not used to log into the portal; you only need it if you turn on the optional [self-updater dashboard](#viewing-the-self-updater-dashboard-optional). This command generates a random one and adds it to the `.env` file in the `customer_portal` directory:
-
-   ```
-   printf '\nWUD_ADMIN_PASSWORD=%s\n' "$(head -c24 /dev/urandom | base64 | tr -d '/+=')" | sudo tee -a .env > /dev/null
-   ```
-
-   Alternatively, open `.env` in a text editor and add a line of the form `WUD_ADMIN_PASSWORD=` followed by any long random value, using only letters and numbers. Run the command or add the line only once; you can check with `sudo grep WUD_ADMIN_PASSWORD .env`.
-
-4. **Check `.env` for `$` characters.** Docker Compose v2 reads `.env` differently from the old v1 binary: in a value without quotes, `$NAME` is replaced by another variable and everything after ` #` is dropped. If a value (most often `API_PASSWORD`) contains `$` or ` #`, wrap it in single quotes, for example `API_PASSWORD='pa$word'`.
-
-5. **Restart the stack.** `--remove-orphans` deletes the old `watchtower` container, which would otherwise keep running alongside the new self-updater.
-
-   ```
-   sudo docker compose up -d --remove-orphans
-   ```
-
-6. **Check the result.** `sudo docker compose ps` should list `selfupdater` and no `watchtower` container. Within a few minutes the self-updater brings the portal up to the latest version; `sudo docker compose logs selfupdater` shows what it did.
-
-If you previously configured Watchtower update notifications, those settings do not carry over. See https://github.com/getwud/wud for the equivalent WUD configuration, or contact support@sonar.software for help.
+Installations created before the move to WUD need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. Follow the steps in [MIGRATION.md](MIGRATION.md).
 
 ## Troubleshooting
 

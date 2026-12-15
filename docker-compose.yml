@@ -70,7 +70,7 @@ services:
       # account to start, which is why the password below must be set.
       - WUD_SERVER_ENABLED=false
       - WUD_AUTH_ADMIN_USER=${WUD_ADMIN_USER:-admin}
-      - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see the Upgrading section of README.md}
+      - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see MIGRATION.md}
 
 networks:
   selfupdater:
