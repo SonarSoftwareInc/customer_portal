@@ -2,7 +2,7 @@ FROM phusion/baseimage:jammy-1.0.5 AS base
 
 ENV LC_ALL C.UTF-8
 
-ARG PHP_VERSION=8.2
+ARG PHP_VERSION=8.3
 
 RUN curl -fsSLo /tmp/debsuryorg-archive-keyring.deb https://packages.sury.org/debsuryorg-archive-keyring.deb \
  && dpkg -i /tmp/debsuryorg-archive-keyring.deb \
@@ -41,7 +41,7 @@ RUN COMPOSER_CACHE_DIR=/dev/null setuser www-data /tmp/composer install --no-dev
 
 COPY deploy/conf/nginx/sonar-customerportal.template /etc/nginx/conf.d/customerportal.template
 
-COPY deploy/conf/php-fpm/ /etc/php/8.2/fpm/
+COPY deploy/conf/php-fpm/ /etc/php/8.3/fpm/
 
 COPY deploy/conf/cron.d/* /etc/cron.d/
 RUN chmod -R go-w /etc/cron.d
