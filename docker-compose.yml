@@ -60,6 +60,9 @@ services:
       # so an update that was missed or interrupted is retried.
       - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_ONCE=false
       - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_SELFUPDATE=true
+      # The web dashboard and API are not used. WUD still requires an administrator
+      # account to start, which is why the password below must be set.
+      - WUD_SERVER_ENABLED=false
       - WUD_AUTH_ADMIN_USER=${WUD_ADMIN_USER:-admin}
       - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see the Upgrading section of README.md}
 
