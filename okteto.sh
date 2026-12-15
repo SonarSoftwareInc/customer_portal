@@ -17,7 +17,7 @@ touch /var/www/html/storage/logs/laravel.log
 echo '' > /var/www/html/storage/logs/laravel.log
 
 sudo -E pkill php-fpm || true
-sudo -E /usr/sbin/php-fpm8.2
+sudo -E /usr/sbin/php-fpm8.3
 
 sudo -E pkill nginx || true
 sudo -E /usr/sbin/nginx
