@@ -46,11 +46,20 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./docker-compose.yml:/wud/docker-compose.yml
+    labels:
+      # The updater also updates itself, staying on the 9.x releases.
+      - wud.watch=true
+      - wud.watch.digest=true
+      - wud.tag.include=^9$$
     environment:
       - WUD_WATCHER_LOCAL_WATCHBYDEFAULT=false
+      - WUD_WATCHER_LOCAL_CRON=*/5 * * * *
       - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_FILE=/wud/docker-compose.yml
       - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_PRUNE=true
-      - WUD_WATCHER_LOCAL_CRON=5 * * * *
+      # Apply a pending update on every check, not only the first time it is seen,
+      # so an update that was missed or interrupted is retried.
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_ONCE=false
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_SELFUPDATE=true
       - WUD_AUTH_ADMIN_USER=${WUD_ADMIN_USER:-admin}
       - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see the Upgrading section of README.md}
 

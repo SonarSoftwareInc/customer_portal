@@ -80,7 +80,7 @@ From the `customer_portal` directory, you can execute `sudo docker compose exec 
 
 ## Upgrading
 
-Upgrades for the customer portal are done automatically and require no interaction on your part! The customer portal will automatically check for updates and update itself. For further customization such as configuring notifications, please see https://github.com/getwud/wud
+Upgrades for the customer portal are done automatically and require no interaction on your part! The customer portal will automatically check for updates every 5 minutes and update itself. The updater keeps itself up to date in the same way. For further customization such as configuring notifications, please see https://github.com/getwud/wud
 
 ### Migrating an existing installation
 
