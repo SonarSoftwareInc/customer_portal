@@ -102,11 +102,13 @@ From the `customer_portal` directory:
    git pull
    ```
 
-3. **Add a self-updater password to your `.env`.** WUD requires an administrator account and will not start without one. Any value works; it is not used to log into the portal.
+3. **Add `WUD_ADMIN_PASSWORD` to your `.env`.** WUD requires an administrator account and will not start without one. The password is not used to log into the portal, and WUD's own dashboard is turned off, so you will never need to type it. This command generates a random one and adds it to the `.env` file in the `customer_portal` directory:
 
    ```
-   echo "WUD_ADMIN_PASSWORD=$(head -c24 /dev/urandom | base64 | tr -d '/+=')" >> .env
+   echo "WUD_ADMIN_PASSWORD=$(head -c24 /dev/urandom | base64 | tr -d '/+=')" | sudo tee -a .env > /dev/null
    ```
+
+   Alternatively, open `.env` in a text editor and add a line of the form `WUD_ADMIN_PASSWORD=` followed by any long random value, using only letters and numbers. Run the command or add the line only once; you can check with `sudo grep WUD_ADMIN_PASSWORD .env`.
 
 4. **Restart the stack.** `--remove-orphans` deletes the old `watchtower` container, which would otherwise keep running alongside the new self-updater.
 
