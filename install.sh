@@ -48,6 +48,9 @@ if [ -f .env ]; then
     sed -i '/API_PASSWORD=/d' .env
     source .env
 
+    # An existing portal keeps its current proxy handling unless .env already turned the restriction on.
+    TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-false}"
+
     # A .env written before the move to WUD has no WUD_ADMIN_PASSWORD, and
     # docker compose refuses to run any command without it.
     export WUD_ADMIN_PASSWORD="${WUD_ADMIN_PASSWORD:-$(head -c24 /dev/urandom | base64 | tr -d '/+=')}"
@@ -82,6 +85,17 @@ echo
 ask SONAR_URL -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}"
 ask EMAIL_ADDRESS -ep "Enter your email address: " -i "${EMAIL_ADDRESS:-}"
 
+# New installations restrict forwarded headers to the proxies listed in TRUSTED_PROXIES.
+TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-true}"
+if [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
+    echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
+    echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
+    echo "Leave this blank if customers connect to this server directly."
+    ask TRUSTED_PROXIES -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}"
+    # Keep the list a single comma-separated value with no spaces.
+    TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
+fi
+
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
 
 # Values are written single-quoted: Docker Compose v2 expands $NAME and drops
@@ -93,6 +107,8 @@ cat <<- EOF > ".env"
         API_PASSWORD='$API_PASSWORD'
         SONAR_URL='$TRIMMED_SONAR_URL'
         EMAIL_ADDRESS='$EMAIL_ADDRESS'
+        TRUSTED_PROXIES_ENABLED='$TRUSTED_PROXIES_ENABLED'
+        TRUSTED_PROXIES='${TRUSTED_PROXIES:-}'
         WUD_ADMIN_PASSWORD='$WUD_ADMIN_PASSWORD'
 EOF
 

@@ -19,6 +19,9 @@ services:
       - NGINX_HOST=customer-portal-${OKTETO_NAMESPACE}.${OKTETO_DOMAIN}
       - SONAR_URL=http://web-${OKTETO_NAMESPACE}.${OKTETO_DOMAIN}:8080
       - OKTETO_SONAR_HOST=web-${OKTETO_NAMESPACE}.${OKTETO_DOMAIN}
+      # The portal is only reachable through the Okteto ingress, which terminates TLS.
+      - TRUSTED_PROXIES_ENABLED=true
+      - TRUSTED_PROXIES=*
 
 endpoints:
   customer-portal:

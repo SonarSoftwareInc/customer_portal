@@ -56,4 +56,6 @@ Run these on the portal server, from the `customer_portal` directory:
 
 If you previously configured Watchtower update notifications, those settings do not carry over. See https://github.com/getwud/wud for the equivalent WUD configuration, or contact support@sonar.software for help.
 
+The portal also has a new optional security setting, `TRUSTED_PROXIES_ENABLED`, which is off on existing portals. See [UPGRADE.md](UPGRADE.md) to decide whether to turn it on.
+
 The self-updater's web dashboard is off by default. To see what it is doing, follow [Viewing the self-updater dashboard](README.md#viewing-the-self-updater-dashboard-optional).

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\PaypalTemporaryToken;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\Factory;
 use Illuminate\View\View;
 use PayPal\Api\Amount;
@@ -78,7 +79,7 @@ class PayPalController extends Controller
              */
             ->setInvoiceNumber(uniqid('', true));
 
-        $tempToken = new PaypalTemporaryToken(['account_id' => get_user()->account_id, 'token' => uniqid('', true)]);
+        $tempToken = new PaypalTemporaryToken(['account_id' => get_user()->account_id, 'token' => Str::random(32)]);
         $tempToken->save();
 
         $redirectUrls = new RedirectUrls();
