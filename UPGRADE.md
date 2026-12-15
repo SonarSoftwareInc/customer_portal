@@ -74,8 +74,8 @@ If you are running an existing deployment of the customer portal, manual action 
 
 **If your installation still runs Watchtower (it predates the move to WUD), follow [MIGRATION.md](MIGRATION.md) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
 
-**Please ensure you are on a version of Ubuntu newer than 16.**
-To upgrade, follow the instructions from our knowledge base:
+**Ubuntu 24.04 or newer is required; older Ubuntu releases are not supported.**
+To upgrade Ubuntu, follow the instructions from our knowledge base:
 https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrades
 
 1. Stop the customer portal by running

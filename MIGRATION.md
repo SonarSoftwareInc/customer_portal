@@ -1,5 +1,8 @@
 # Migrating an existing installation
 
+> [!IMPORTANT]
+> **Ubuntu 24.04 or newer is required.** Ubuntu releases older than 24.04 (such as 18.04, 20.04 and 22.04) are not supported. Check your version with `lsb_release -rs`. If it shows a version below 24.04, upgrade Ubuntu before you start, following [Upgrading your Ubuntu OS](https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrades), or contact support@sonar.software for help.
+
 Customer portal installations created before the move to [WUD (What's Up Docker)](https://github.com/getwud/wud) need this one-time migration. They use the standalone `docker-compose` v1 binary and Watchtower, both of which Docker Engine 29 and newer reject: on those servers the portal stops receiving automatic updates, and it can no longer be restarted with `docker-compose`. Servers that have not upgraded Docker yet are affected as soon as they do.
 
 The migration keeps your portal's settings and data.
