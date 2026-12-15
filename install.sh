@@ -65,6 +65,8 @@ if [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
     echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
     echo "Leave this blank if customers connect to this server directly."
     read -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}" TRUSTED_PROXIES
+    # .env is sourced on the next run, where an unquoted space would end the value.
+    TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
 fi
 
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
