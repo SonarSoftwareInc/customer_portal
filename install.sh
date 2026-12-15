@@ -39,6 +39,9 @@ if [ -f .env ]; then
     sed -i '/API_PASSWORD=/d' .env
 
     source .env
+
+    # An existing portal keeps its current proxy handling unless .env already turned the restriction on.
+    TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-false}"
 fi
 
 if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
@@ -55,6 +58,17 @@ echo
 read -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}" SONAR_URL
 read -ep "Enter your email address: "  -i "${EMAIL_ADDRESS:-}" EMAIL_ADDRESS
 
+# New installations restrict forwarded headers to the proxies listed in TRUSTED_PROXIES.
+TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-true}"
+if [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
+    echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
+    echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
+    echo "Leave this blank if customers connect to this server directly."
+    read -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}" TRUSTED_PROXIES
+    # .env is sourced on the next run, where an unquoted space would end the value.
+    TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
+fi
+
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
 
 cat <<- EOF > ".env"
@@ -64,6 +78,8 @@ cat <<- EOF > ".env"
         API_PASSWORD=$API_PASSWORD
         SONAR_URL=$TRIMMED_SONAR_URL
         EMAIL_ADDRESS=$EMAIL_ADDRESS
+        TRUSTED_PROXIES_ENABLED=$TRUSTED_PROXIES_ENABLED
+        TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
 EOF
 
 export APP_KEY

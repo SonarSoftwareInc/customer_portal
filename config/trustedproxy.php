@@ -1,69 +1,36 @@
 <?php
 
-use Illuminate\Http\Request;
-
 return [
 
     /*
-     * Set trusted proxy IP addresses.
+     * Whether the portal restricts which proxies may set forwarded headers.
      *
-     * Both IPv4 and IPv6 addresses are
-     * supported, along with CIDR notation.
+     * Off (the default, so existing portals keep working unchanged): the
+     * portal trusts whichever address connects to it, as if TRUSTED_PROXIES
+     * were "*", and also accepts X-Forwarded-Host. On a portal that clients
+     * can reach directly, a client can then choose the IP address the
+     * throttles count against.
      *
-     * The "*" character is syntactic sugar
-     * within TrustedProxy to trust any proxy
-     * that connects directly to your server,
-     * a requirement when you cannot know the address
-     * of your proxy (e.g. if using Rackspace balancers).
-     *
-     * The "**" character is syntactic sugar within
-     * TrustedProxy to trust not just any proxy that
-     * connects directly to your server, but also
-     * proxies that connect to those proxies, and all
-     * the way back until you reach the original source
-     * IP. It will mean that $request->getClientIp()
-     * always gets the originating client IP, no matter
-     * how many proxies that client's request has
-     * subsequently passed through.
+     * On: only the proxies listed in TRUSTED_PROXIES below are trusted, and
+     * X-Forwarded-Host is ignored.
      */
-    'proxies' => '**',
+    'enabled' => filter_var(env('TRUSTED_PROXIES_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
 
     /*
-     * Or, to trust all proxies that connect
-     * directly to your server, uncomment this:
+     * Used only when TRUSTED_PROXIES_ENABLED is true.
+     *
+     * Proxies allowed to set X-Forwarded-For, X-Forwarded-Proto and
+     * X-Forwarded-Port. Leave TRUSTED_PROXIES unset when clients connect to
+     * the portal directly: forwarded headers are then ignored, so a client
+     * cannot choose the IP address the throttles count against.
+     *
+     * Behind a load balancer, reverse proxy or tunnel, set it to a
+     * comma-separated list of the proxy addresses or CIDR ranges, or "*" to
+     * trust whichever address connects to the portal, and only when nothing
+     * but the proxy can reach the portal.
+     *
+     * Must not be null: Laravel applies its own defaults to a null list.
      */
-    // 'proxies' => '*',
+    'proxies' => env('TRUSTED_PROXIES') ?? '',
 
-    /*
-     * Or, to trust ALL proxies, including those that
-     * are in a chain of forwarding, uncomment this:
-    */
-    // 'proxies' => '**',
-
-    /*
-     * Default Header Names
-     *
-     * Change these if the proxy does
-     * not send the default header names.
-     *
-     * Note that headers such as X-Forwarded-For
-     * are transformed to HTTP_X_FORWARDED_FOR format.
-     *
-     * The following are Symfony defaults, found in
-     * \Symfony\Component\HttpFoundation\Request::$trustedHeaders
-     *
-     * You may optionally set headers to 'null' here if you'd like
-     * for them to be considered untrusted instead. Ex:
-     *
-     * Illuminate\Http\Request::HEADER_CLIENT_HOST  => null,
-     *
-     * WARNING: If you're using AWS Elastic Load Balancing or Heroku,
-     * the FORWARDED and X_FORWARDED_HOST headers should be set to null
-     * as they are currently unsupported there.
-     */
-    'headers' => Request::HEADER_FORWARDED &
-        Request::HEADER_X_FORWARDED_FOR &
-        Request::HEADER_X_FORWARDED_HOST &
-        Request::HEADER_X_FORWARDED_PROTO &
-        Request::HEADER_X_FORWARDED_PORT,
 ];
