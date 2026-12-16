@@ -1,11 +1,15 @@
 @extends('layouts.no_nav')
 @php
     // Show the page in the customer's language, as utrans() does elsewhere. The lookup can read
-    // the database, which may be what failed, so fall back to English.
+    // the database, which may be what failed. In that case use the language remembered in the
+    // customer's cookie if there is one, and English otherwise.
     try {
         $errorLanguage = app(\App\Services\LanguageService::class)->getUserLanguage(request());
     } catch (\Throwable $e) {
-        $errorLanguage = 'en';
+        $cookieLanguage = request()->cookie('language');
+        $errorLanguage = is_string($cookieLanguage) && array_key_exists($cookieLanguage, getAvailableLanguages())
+            ? $cookieLanguage
+            : 'en';
     }
 @endphp
 @section('content')

@@ -99,4 +99,28 @@ class ServerErrorPageTest extends TestCase
         $response->assertDontSee(trans('errors.unexpectedError', [], 'es'));
         $response->assertDontSee('database.sqlite');
     }
+
+    public function testPageUsesTheCookieLanguageWhenTheDatabaseIsUnavailable(): void
+    {
+        config(['database.connections.sqlite.database' => '/nonexistent/database.sqlite']);
+
+        Route::middleware(['web', 'language'])->get('/_test/database-down', function () {
+            return 'ok';
+        });
+
+        $response = $this->withSession(['user' => (object) ['username' => 'someone']])
+            ->withCookie('language', 'es')
+            ->get('/_test/database-down');
+
+        $response->assertStatus(500);
+        $response->assertSee(trans('errors.unexpectedError', [], 'es'));
+        $response->assertDontSee(trans('errors.unexpectedError', [], 'en'));
+
+        $response = $this->withSession(['user' => (object) ['username' => 'someone']])
+            ->withCookie('language', '../../etc')
+            ->get('/_test/database-down');
+
+        $response->assertStatus(500);
+        $response->assertSee(trans('errors.unexpectedError', [], 'en'));
+    }
 }
