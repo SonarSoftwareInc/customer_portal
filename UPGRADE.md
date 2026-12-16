@@ -8,6 +8,10 @@ working as before. We recommend turning it on if customers connect to your porta
 The update also makes two security improvements that apply automatically: sign-up and password reset links now use
 long random tokens, and the limits on failed attempts on those links now work.
 
+If your portal still runs Watchtower (`sudo docker ps -a` lists a `watchtower` container), follow
+[MIGRATION.md](MIGRATION.md) first. The commands below use Docker Compose v2 (`docker compose`), which the migration
+installs.
+
 ### What the setting does
 
 The portal limits failed login, sign-up and password reset attempts per client IP address. By default it accepts
@@ -28,7 +32,7 @@ TRUSTED_PROXIES_ENABLED=true
 Then recreate the container so it picks up the setting:
 
 ```
-sudo docker-compose up -d
+sudo docker compose up -d
 ```
 
 ### The portal is behind a load balancer, reverse proxy, CDN or tunnel
@@ -49,7 +53,7 @@ If the portal server can also be reached directly, either close that off or turn
 
 2. Recreate the container:
 	```
-	sudo docker-compose up -d
+	sudo docker compose up -d
 	```
 
 Do not turn the setting on behind a proxy without setting `TRUSTED_PROXIES`. The portal would treat the proxy as the
@@ -68,13 +72,17 @@ If you are setting up a new instance of the customer portal, you will automatica
 
 If you are running an existing deployment of the customer portal, manual action is required:
 
-**Please ensure you are on a version of Ubuntu newer than 16.**
-To upgrade, follow the instructions from our knowledge base:
+**If your installation still runs Watchtower (it predates the move to WUD), follow [MIGRATION.md](MIGRATION.md) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
+
+**Ubuntu 22.04 or newer is required; older Ubuntu releases are not supported.**
+Ubuntu 22.04 is supported until it reaches end of life on May 31, 2027; after that date our support for it ends and Ubuntu 24.04 or newer is required.
+
+To upgrade Ubuntu, follow the instructions from our knowledge base:
 https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrades
 
 1. Stop the customer portal by running
 	```
-	sudo docker-compose down
+	sudo docker compose down
 	```
 
 2. Update the docker-compose.yml file so that
@@ -90,7 +98,7 @@ https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrad
 
 4. Start the customer portal
 	```
-	sudo docker-compose up -d
+	sudo docker compose up -d
 	```
 4. Verify that your customer portal is functional by visiting it in a browser. If you are able to load and navigate around, it should be good to go!
 

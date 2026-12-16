@@ -6,11 +6,13 @@ This is a prebuilt and self-hosted customer portal for [Sonar](https://sonar.sof
 
 ## Quick start
 
-These instructions will get you set up and running with SSL through [LetsEncrypt](https://letsencrypt.org) as well as automatic updates provided by [Watchtower](https://github.com/v2tec/watchtower).
+These instructions will get you set up and running with SSL through [LetsEncrypt](https://letsencrypt.org) as well as automatic updates provided by [WUD (What's Up Docker)](https://github.com/getwud/wud).
 
 **_If you are a current Sonar customer, and you need assistance with any part of this process, please don't hesitate to reach out to support@sonar.software for help. We are more than happy to help you get your portal setup!_**
 
-You'll need a machine running Ubuntu 18 or 22 x64. **Please note that the customer portal will not work Ubuntu 19, as Docker is currently unsupported.** The installation script currently assumes a Debian-based distro. We recommend a minimum of 2 vCPUs, at least 2GB of RAM, and at least 25 GB of storage.
+> **Already running the customer portal?** Installations that still use Watchtower for updates need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. If `sudo docker ps -a` lists a `watchtower` container, or `docker-compose` fails with `client version 1.36 is too old`, follow the steps in [MIGRATION.md](MIGRATION.md).
+
+You'll need a machine running Ubuntu 22.04 or newer (x64). **Ubuntu releases older than 22.04 are not supported.** Ubuntu 22.04 is supported until it reaches end of life on May 31, 2027; after that date our support for it ends and Ubuntu 24.04 or newer is required. The installation script currently assumes a Debian-based distro. We recommend a minimum of 2 vCPUs, at least 2GB of RAM, and at least 25 GB of storage.
 
 It will need a public facing IP address and a valid domain name pointing to it (e.g. portal.myisp.com).
 
@@ -53,7 +55,7 @@ The Sonar version 2 instructions have been moved to the [Sonar Knowledge Base](h
 
 The API username and API password you are prompted for are credentials for your Sonar instance. You should create a dedicated user to utilize for the customer portal - **do not use your admin username/password!** Create the user as instructed above and assign to this "Customer Portal" role.
 
-**Please be aware that at this time, you cannot use a `^` or `\` character in the API password. This is a known issue that may be addressed in the future.**
+**Please be aware that at this time, you cannot use a `^`, `\` or `'` character in the API password. This is a known issue that may be addressed in the future.**
 
 ## Post-Installation Setup
 
@@ -66,17 +68,17 @@ The standard installation expects customers to connect to the portal server dire
 ## Common tasks
 
 Starting the customer portal:
-`sudo docker-compose start`
+`sudo docker compose start`
 
 Stopping the customer portal:
-`sudo docker-compose stop`
+`sudo docker compose stop`
 
 Viewing the logs:
-`sudo docker-compose logs`
+`sudo docker compose logs`
 
 ## Commands you can use after setup
 
-From the `customer_portal` directory, you can execute `sudo docker-compose exec app /bin/bash` to access the docker container that the portal is running in. After doing this, you can execute the commands below.
+From the `customer_portal` directory, you can execute `sudo docker compose exec app /bin/bash` to access the docker container that the portal is running in. After doing this, you can execute the commands below.
 
 * `php artisan sonar:settingskey` will generate a new key for the `/settings` page if you forget the one you had.
 * `php artisan sonar:test:smtp {email}` will test your email configuration. Replace `{email}` with your email address, and the portal will attempt to send you a test email.
@@ -84,7 +86,45 @@ From the `customer_portal` directory, you can execute `sudo docker-compose exec 
 
 ## Upgrading
 
-Upgrades for the customer portal are done automatically and require no interaction on your part! The customer portal will automatically check for updates every 5 minutes and update itself. For further customization such as setting an update window or configuring email and/or Slack notifications, please see https://github.com/v2tec/watchtower
+Upgrades for the customer portal are done automatically and require no interaction on your part! The customer portal will automatically check for updates every 5 minutes and update itself. The updater keeps itself up to date in the same way. For further customization such as configuring notifications, please see https://github.com/getwud/wud
+
+### Viewing the self-updater dashboard (optional)
+
+WUD has a web dashboard that shows the running portal version, any pending update, and what the updater last did. It is turned off by default. To turn it on, run this from the `customer_portal` directory:
+
+```
+sudo tee docker-compose.override.yml > /dev/null <<'EOF'
+services:
+  selfupdater:
+    environment:
+      - WUD_SERVER_ENABLED=true
+    ports:
+      - "127.0.0.1:3000:3000"
+EOF
+sudo docker compose up -d selfupdater
+```
+
+Docker Compose reads `docker-compose.override.yml` automatically alongside `docker-compose.yml`, and `git pull` leaves it alone.
+
+The dashboard then listens only on the server itself. To open it from your own computer, start an SSH tunnel (use the account you normally SSH in with):
+
+```
+ssh -L 3000:localhost:3000 your-user@portal.myisp.com
+```
+
+and browse to http://localhost:3000. Log in with the username and password this prints on the server:
+
+```
+sudo docker compose exec selfupdater printenv WUD_AUTH_ADMIN_USER WUD_AUTH_ADMIN_PASSWORD
+```
+
+The dashboard is served over plain HTTP and can control the containers on the server, so keep it bound to `127.0.0.1` where you can. If you publish it on the network instead (`"3000:3000"`), restrict port 3000 to trusted addresses with your hosting provider's firewall: ports published by Docker bypass `ufw` rules.
+
+To turn the dashboard off again, run `sudo rm docker-compose.override.yml && sudo docker compose up -d selfupdater`.
+
+### Migrating an existing installation
+
+Installations created before the move to WUD need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. Follow the steps in [MIGRATION.md](MIGRATION.md).
 
 ## Troubleshooting
 

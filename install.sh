@@ -9,39 +9,55 @@ fi
 if ! [ -x "$(command -v docker)" ]; then
     echo "### docker is not installed, installing it now..."
     apt-get update
-    apt-get install -y \
-        apt-transport-https \
-        ca-certificates \
-        curl \
-        gnupg-agent \
-        software-properties-common
-    curl -fsSL https://download.docker.com/linux/ubuntu/gpg | apt-key add -
-    add-apt-repository \
-       "deb [arch=amd64] https://download.docker.com/linux/ubuntu \
-       $(lsb_release -cs) \
-       stable"
+    apt-get install -y ca-certificates curl
+    # apt-key was removed in Ubuntu 26.04, so the signing key is stored as a
+    # keyring file that the repository entry points to.
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" \
+        > /etc/apt/sources.list.d/docker.list
     apt-get update
-    apt-get install -y docker-ce docker-ce-cli containerd.io
+    apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
 fi
 
-if ! [ -x "$(command -v docker-compose)" ]; then
-    echo "### docker-compose is not installed, installing it now..."
-    curl -L "https://github.com/docker/compose/releases/download/1.23.2/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-    chmod +x /usr/local/bin/docker-compose
+# Docker Compose v2 is required. The legacy standalone docker-compose v1 binary
+# negotiates Docker API 1.36, which Docker Engine 29 and newer reject with
+# "client version 1.36 is too old", blocking installs and restarts.
+if ! docker compose version >/dev/null 2>&1; then
+    echo "### Docker Compose v2 is not available, installing it now..."
+    apt-get update
+    # docker-compose-plugin comes from Docker's apt repository. Hosts running
+    # Ubuntu's own docker.io package get Compose v2 as docker-compose-v2 instead.
+    apt-get install -y docker-compose-plugin || apt-get install -y docker-compose-v2
 fi
+if ! docker compose version >/dev/null 2>&1; then
+    echo "### Docker Compose v2 could not be installed. Install it, then run this script again."
+    exit 1
+fi
+COMPOSE="docker compose"
 
 if [ -f .env ]; then
     read -p "### WARNING: Your environment appears to already be set up. Set it up again? [y/N] " -i n -n 1 -r
     echo
     [[ ! $REPLY =~ ^[Yy]$ ]] && exit 1;
 
-    docker-compose stop
     sed -i '/API_PASSWORD=/d' .env
-
     source .env
 
     # An existing portal keeps its current proxy handling unless .env already turned the restriction on.
     TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-false}"
+
+    # A .env written before the move to WUD has no WUD_ADMIN_PASSWORD, and
+    # docker compose refuses to run any command without it.
+    export WUD_ADMIN_PASSWORD="${WUD_ADMIN_PASSWORD:-$(head -c24 /dev/urandom | base64 | tr -d '/+=')}"
+    $COMPOSE stop
+fi
+
+# lsof is missing from minimal Ubuntu images, and the port check below needs it.
+if ! [ -x "$(command -v lsof)" ]; then
+    apt-get update
+    apt-get install -y lsof
 fi
 
 if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
@@ -51,12 +67,26 @@ if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
 fi
 
 APP_KEY="base64:$(head -c32 /dev/urandom | base64)";
-read -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}" NGINX_HOST
-read -ep "Enter Your API Username: " -i "${API_USERNAME:-}" API_USERNAME
-read -esp "Enter Your API Password (output will not be displayed): " API_PASSWORD
+WUD_ADMIN_PASSWORD="${WUD_ADMIN_PASSWORD:-$(head -c24 /dev/urandom | base64 | tr -d '/+=')}";
+# The values are written to .env single-quoted (see below), so they cannot
+# contain a single quote. Ask again rather than exit: on a re-run the stack has
+# already been stopped.
+ask() {
+    local var=$1
+    shift
+    while :; do
+        read "$@" "${var?}"
+        [[ ${!var} != *"'"* ]] && return
+        echo
+        echo "### This value cannot contain a single quote ('). Please enter it again."
+    done
+}
+ask NGINX_HOST -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}"
+ask API_USERNAME -ep "Enter Your API Username: " -i "${API_USERNAME:-}"
+ask API_PASSWORD -esp "Enter Your API Password (output will not be displayed): "
 echo
-read -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}" SONAR_URL
-read -ep "Enter your email address: "  -i "${EMAIL_ADDRESS:-}" EMAIL_ADDRESS
+ask SONAR_URL -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}"
+ask EMAIL_ADDRESS -ep "Enter your email address: " -i "${EMAIL_ADDRESS:-}"
 
 # New installations restrict forwarded headers to the proxies listed in TRUSTED_PROXIES.
 TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-true}"
@@ -64,22 +94,25 @@ if [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
     echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
     echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
     echo "Leave this blank if customers connect to this server directly."
-    read -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}" TRUSTED_PROXIES
-    # .env is sourced on the next run, where an unquoted space would end the value.
+    ask TRUSTED_PROXIES -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}"
+    # Keep the list a single comma-separated value with no spaces.
     TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
 fi
 
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
 
+# Values are written single-quoted: Docker Compose v2 expands $NAME and drops
+# anything after " #" in unquoted .env values, which would corrupt passwords.
 cat <<- EOF > ".env"
-        APP_KEY=$APP_KEY
-        NGINX_HOST=$NGINX_HOST
-        API_USERNAME=$API_USERNAME
-        API_PASSWORD=$API_PASSWORD
-        SONAR_URL=$TRIMMED_SONAR_URL
-        EMAIL_ADDRESS=$EMAIL_ADDRESS
-        TRUSTED_PROXIES_ENABLED=$TRUSTED_PROXIES_ENABLED
-        TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+        APP_KEY='$APP_KEY'
+        NGINX_HOST='$NGINX_HOST'
+        API_USERNAME='$API_USERNAME'
+        API_PASSWORD='$API_PASSWORD'
+        SONAR_URL='$TRIMMED_SONAR_URL'
+        EMAIL_ADDRESS='$EMAIL_ADDRESS'
+        TRUSTED_PROXIES_ENABLED='$TRUSTED_PROXIES_ENABLED'
+        TRUSTED_PROXIES='${TRUSTED_PROXIES:-}'
+        WUD_ADMIN_PASSWORD='$WUD_ADMIN_PASSWORD'
 EOF
 
 export APP_KEY
@@ -88,8 +121,9 @@ export API_USERNAME
 export API_PASSWORD
 export SONAR_URL
 export EMAIL_ADDRESS
+export WUD_ADMIN_PASSWORD
 
-docker pull sonarsoftware/customerportal:stable
+docker pull sonarsoftware/customerportal:next
 
 echo "### Deleting old certificate for $NGINX_HOST ..."
 rm -rf ./data/certbot/conf/live/$NGINX_HOST && \
@@ -104,7 +138,7 @@ case "$EMAIL_ADDRESS" in
   *) email_arg="--email $EMAIL_ADDRESS" ;;
 esac
 
-docker-compose run --rm \
+$COMPOSE run --rm \
     -p 80:80 \
     -p 443:443 \
     --entrypoint "\
@@ -116,7 +150,7 @@ docker-compose run --rm \
         --force-renewal" certbot
 echo
 
-docker-compose up -d
+$COMPOSE up -d --remove-orphans
 
 until [ "`docker inspect -f {{.State.Running}} sonar-customerportal`"=="true" ]; do
     sleep 0.1;
@@ -124,7 +158,7 @@ done;
 
 echo "### Reconfiguring renewal method to webroot..."
 
-docker-compose run --rm \
+$COMPOSE run --rm \
     --entrypoint "\
       certbot certonly --webroot \
         -d $NGINX_HOST \

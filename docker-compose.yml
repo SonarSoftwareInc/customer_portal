@@ -1,4 +1,3 @@
-version: '3.6'
 services:
   app:
     build:
@@ -22,6 +21,11 @@ services:
      - .env
     environment:
       REDIS_HOST: redis
+      # .env also holds the self-updater's password; keep it out of the portal.
+      WUD_ADMIN_PASSWORD: ""
+    labels:
+      - wud.watch=true
+      - wud.watch.digest=true
     depends_on:
       - redis
 
@@ -37,12 +41,39 @@ services:
       - ./data/certbot/conf:/etc/letsencrypt
       - ./data/certbot/www:/var/www/certbot
 
-  watchtower:
-    image: v2tec/watchtower
+  selfupdater:
+    image: getwud/wud:9
+    container_name: selfupdater
     restart: always
+    # Its own network: the updater only needs the Docker socket and the
+    # registry, never the internet-facing portal containers.
+    networks:
+      - selfupdater
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    command: sonar-customerportal
+      - ./docker-compose.yml:/wud/docker-compose.yml
+    labels:
+      # The updater also updates itself, staying on the 9.x releases.
+      - wud.watch=true
+      - wud.watch.digest=true
+      - wud.tag.include=^9$$
+    environment:
+      - WUD_WATCHER_LOCAL_WATCHBYDEFAULT=false
+      - WUD_WATCHER_LOCAL_CRON=*/5 * * * *
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_FILE=/wud/docker-compose.yml
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_PRUNE=true
+      # Apply a pending update on every check, not only the first time it is seen,
+      # so an update that was missed or interrupted is retried.
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_ONCE=false
+      - WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_SELFUPDATE=true
+      # The web dashboard and API are not used. WUD still requires an administrator
+      # account to start, which is why the password below must be set.
+      - WUD_SERVER_ENABLED=false
+      - WUD_AUTH_ADMIN_USER=${WUD_ADMIN_USER:-admin}
+      - WUD_AUTH_ADMIN_PASSWORD=${WUD_ADMIN_PASSWORD:?WUD_ADMIN_PASSWORD is not set in .env - see MIGRATION.md}
+
+networks:
+  selfupdater:
 
 volumes:
   storage:
