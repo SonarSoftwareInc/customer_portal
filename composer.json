@@ -10,7 +10,7 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^10.0",
-        "predis/predis": "^1.1",
+        "predis/predis": "^3.8",
         "laravelcollective/html": "^6.4",
         "proengsoft/laravel-jsvalidation": "^4.8",
         "paypal/rest-api-sdk-php": "^1.14",
@@ -40,7 +40,7 @@
         "fakerphp/faker": "^1.9.1",
         "nunomaduro/collision": "^7.0",
         "spatie/laravel-ignition": "^2.0",
-        "nunomaduro/larastan": "^2.6"
+        "larastan/larastan": "^2.11"
     },
     "autoload": {
         "classmap": [

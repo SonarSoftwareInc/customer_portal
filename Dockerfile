@@ -28,7 +28,7 @@ RUN apt-get update \
 
 WORKDIR /var/www/html
 
-COPY --chown=www-data --from=composer:2.5.8 /usr/bin/composer /tmp/composer
+COPY --chown=www-data --from=composer:2 /usr/bin/composer /tmp/composer
 COPY composer.json composer.lock ./
 RUN mkdir -p vendor \
  && chown www-data:www-data vendor \
