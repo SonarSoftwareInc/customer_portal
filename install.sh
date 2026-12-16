@@ -8,9 +8,9 @@ Usage: sudo ./install.sh [--skip-certbot]
   --skip-certbot  Do not request a Let's Encrypt certificate. Use this when your own
                   reverse proxy, load balancer or CDN handles HTTPS for the portal and
                   Let's Encrypt cannot reach this server on port 80. The portal gets a
-                  self-signed certificate instead. See "Running behind a proxy" in
-                  README.md. The choice is saved in .env, so running the script again
-                  keeps it.
+                  self-signed certificate instead. See "HTTPS handled by your proxy"
+                  in README.md. The choice is saved in .env, so running the script
+                  again keeps it.
   -h, --help      Show this help.
 EOF
 }
@@ -78,13 +78,25 @@ if [ -f .env ]; then
 fi
 
 # --skip-certbot is saved in .env, so running the script again keeps a portal
-# behind a proxy off Let's Encrypt without the option being given again.
+# behind a proxy off Let's Encrypt without the option being given again. The
+# Let's Encrypt path deletes the current certificate, so a value that is not
+# recognized is asked about rather than taken as false.
 if [ "$SKIP_CERTBOT_OPTION" = true ]; then
     SKIP_CERTBOT=true
-elif [ "${SKIP_CERTBOT:-false}" = true ]; then
-    echo "### SKIP_CERTBOT=true is set in .env, so no Let's Encrypt certificate will be requested."
 else
-    SKIP_CERTBOT=false
+    SKIP_CERTBOT="${SKIP_CERTBOT:-false}"
+    case "${SKIP_CERTBOT,,}" in
+        true|yes|on|1) SKIP_CERTBOT=true ;;
+        false|no|off|0|"") SKIP_CERTBOT=false ;;
+        *)
+            read -p "### SKIP_CERTBOT in .env is '$SKIP_CERTBOT'. Does your own proxy handle HTTPS, so Let's Encrypt should be skipped? [y/N] " -n 1 -r
+            echo
+            if [[ $REPLY =~ ^[Yy]$ ]]; then SKIP_CERTBOT=true; else SKIP_CERTBOT=false; fi
+            ;;
+    esac
+    if [ "$SKIP_CERTBOT" = true ]; then
+        echo "### SKIP_CERTBOT is set in .env, so no Let's Encrypt certificate will be requested."
+    fi
 fi
 
 # lsof is missing from minimal Ubuntu images, and the port check below needs it.
@@ -120,7 +132,50 @@ ask() {
         echo "### This value cannot contain a single quote ('). Please enter it again."
     done
 }
-ask NGINX_HOST -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}"
+# The domain goes into the nginx configuration, the certbot command and the
+# self-signed certificate, so it can only be a plain domain name.
+valid_domain() {
+    local label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+    local re="^${label}(\\.${label})*\$"
+    [ ${#1} -le 253 ] && [[ $1 =~ $re ]]
+}
+# Laravel trusts * on its own, or a list of IP addresses and CIDR ranges.
+# Anything else, such as a host name, matches no proxy, so the portal would
+# see every customer as the proxy.
+valid_proxy_entry() {
+    local addr=${1%%/*} mask="" max o
+    if [[ $1 == */* ]]; then
+        mask=${1#*/}
+        [[ $mask =~ ^[0-9]{1,3}$ ]] || return 1
+    fi
+    if [[ $addr =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+        max=32
+        for o in ${addr//./ }; do
+            [ "$((10#$o))" -le 255 ] || return 1
+        done
+    elif [[ $addr == *:* && $addr =~ ^[0-9A-Fa-f:.]+$ ]]; then
+        max=128
+    else
+        return 1
+    fi
+    [ -z "$mask" ] || [ "$((10#$mask))" -le "$max" ]
+}
+valid_proxies() {
+    local rest="$1," entry
+    [ "$1" = "*" ] && return 0
+    while [ -n "$rest" ]; do
+        entry=${rest%%,*}
+        rest=${rest#*,}
+        valid_proxy_entry "$entry" || return 1
+    done
+}
+PREVIOUS_NGINX_HOST="${NGINX_HOST:-}"
+while :; do
+    ask NGINX_HOST -ep "Enter your portal domain name (such as portal.example.com): " -i "${NGINX_HOST:-}"
+    valid_domain "$NGINX_HOST" && break
+    echo
+    echo "### Enter a domain name such as portal.example.com, using only letters, digits, hyphens and dots."
+done
 ask API_USERNAME -ep "Enter Your API Username: " -i "${API_USERNAME:-}"
 ask API_PASSWORD -esp "Enter Your API Password (output will not be displayed): "
 echo
@@ -138,23 +193,27 @@ if [ "$TRUSTED_PROXIES_ENABLED" = "true" ] && [ "$SKIP_CERTBOT" = true ]; then
     # Customers always come through the proxy here. A blank list would make the
     # portal treat the proxy as the client, so every customer would share one
     # set of limits on failed login, sign-up and password reset attempts.
-    echo "Customers reach the portal through your proxy. Enter the proxy addresses or CIDR ranges to trust,"
-    echo "comma-separated, or * if nothing but the proxy can reach the portal."
+    echo "Customers reach the portal through your proxy. Enter the IP addresses or CIDR ranges your proxy"
+    echo "connects from, comma-separated, or * if a firewall lets nothing but the proxy reach this server."
     while :; do
         ask TRUSTED_PROXIES -ep "Trusted proxies: " -i "${TRUSTED_PROXIES:-}"
         TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
-        if [ -n "$TRUSTED_PROXIES" ]; then
-            break
-        fi
-        echo "### Enter at least one address or CIDR range, or *."
+        valid_proxies "$TRUSTED_PROXIES" && break
+        echo "### Enter IP addresses or CIDR ranges, such as 203.0.113.10 or 10.0.0.0/8, separated by commas, or * on its own."
     done
 elif [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
     echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
     echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
     echo "Leave this blank if customers connect to this server directly."
-    ask TRUSTED_PROXIES -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}"
-    # Keep the list a single comma-separated value with no spaces.
-    TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
+    while :; do
+        ask TRUSTED_PROXIES -ep "Trusted proxies (usually blank): " -i "${TRUSTED_PROXIES:-}"
+        # Keep the list a single comma-separated value with no spaces.
+        TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
+        if [ -z "$TRUSTED_PROXIES" ] || valid_proxies "$TRUSTED_PROXIES"; then
+            break
+        fi
+        echo "### Enter IP addresses or CIDR ranges, such as 203.0.113.10 or 10.0.0.0/8, separated by commas, or * on its own."
+    done
 fi
 
 TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
@@ -187,34 +246,55 @@ docker pull sonarsoftware/customerportal:next
 # nginx in the portal container serves HTTPS with the certificate in this
 # directory, and does not start without one.
 CERT_DIR="./data/certbot/conf/live/$NGINX_HOST"
+RENEWAL_CONF="./data/certbot/conf/renewal/$NGINX_HOST.conf"
 
 delete_certificate() {
     rm -rf "./data/certbot/conf/live/$NGINX_HOST"
     rm -rf "./data/certbot/conf/archive/$NGINX_HOST"
-    rm -rf "./data/certbot/conf/renewal/$NGINX_HOST.conf"
+    rm -rf "$RENEWAL_CONF"
 }
 
 if [ "$SKIP_CERTBOT" = true ]; then
     # Let's Encrypt cannot reach a portal behind a proxy that handles HTTPS, so
-    # a certificate it issued earlier could not be renewed, and the certbot
-    # container would keep trying. Its renewal file tells it apart from a
-    # certificate put here by hand.
-    if [ -f "./data/certbot/conf/renewal/$NGINX_HOST.conf" ]; then
-        echo "### Deleting the Let's Encrypt certificate for $NGINX_HOST ..."
-        delete_certificate
+    # the certbot container must stop trying to renew a certificate it issued
+    # here earlier; its renewal file marks one. A certificate Let's Encrypt
+    # issued is replaced. One put in its place (README.md, "HTTPS handled by
+    # your proxy") is kept: copying it into live/ writes through certbot's
+    # symlinks into archive/, so only the renewal file is removed.
+    if [ "$PREVIOUS_NGINX_HOST" != "$NGINX_HOST" ] && valid_domain "$PREVIOUS_NGINX_HOST" \
+        && [ -f "./data/certbot/conf/renewal/$PREVIOUS_NGINX_HOST.conf" ]; then
+        echo "### Turning off Let's Encrypt renewal for the previous domain, $PREVIOUS_NGINX_HOST ..."
+        rm -f "./data/certbot/conf/renewal/$PREVIOUS_NGINX_HOST.conf"
+    fi
+    if [ -f "$RENEWAL_CONF" ]; then
+        # No readable certificate means there is nothing to keep.
+        issuer=$(openssl x509 -in "$CERT_DIR/fullchain.pem" -noout -issuer 2>/dev/null || true)
+        if [ -z "$issuer" ] || [[ $issuer == *"Let's Encrypt"* ]]; then
+            echo "### Deleting the Let's Encrypt certificate for $NGINX_HOST ..."
+            delete_certificate
+        else
+            echo "### Turning off Let's Encrypt renewal for $NGINX_HOST ..."
+            rm -f "$RENEWAL_CONF"
+        fi
     fi
 
-    # Keep a certificate from an earlier run, or one put here for the proxy to
-    # verify (README.md, "Running behind a proxy").
+    # Keep a certificate from an earlier run, or one put here for the proxy to verify.
     if [ -f "$CERT_DIR/fullchain.pem" ] && [ -f "$CERT_DIR/privkey.pem" ]; then
         echo "### Keeping the existing certificate in $CERT_DIR"
+        chmod 600 "$CERT_DIR/privkey.pem"
     else
         echo "### Generating a self-signed certificate for $NGINX_HOST ..."
+        # A certificate's common name holds at most 64 characters. The full
+        # domain name is in subjectAltName either way.
+        cn="$NGINX_HOST"
+        if [ ${#cn} -gt 64 ]; then
+            cn="Sonar Customer Portal"
+        fi
         mkdir -p "$CERT_DIR"
         openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes \
             -keyout "$CERT_DIR/privkey.pem" \
             -out "$CERT_DIR/fullchain.pem" \
-            -subj "/CN=$NGINX_HOST" \
+            -subj "/CN=$cn" \
             -addext "subjectAltName=DNS:$NGINX_HOST"
         chmod 600 "$CERT_DIR/privkey.pem"
     fi
@@ -251,9 +331,10 @@ until [ "`docker inspect -f {{.State.Running}} sonar-customerportal`"=="true" ];
 done;
 
 if [ "$SKIP_CERTBOT" = true ]; then
-    echo "### HTTPS is left to your proxy. Have it connect to this server over HTTPS on port 443 and accept"
-    echo "### the portal's self-signed certificate. Do not send it to port 80: the portal redirects that to"
-    echo "### HTTPS, so requests would loop. See \"Running behind a proxy\" in README.md."
+    echo "### HTTPS is left to your proxy. Have it connect to this server over HTTPS on port 443, not port 80:"
+    echo "### the portal redirects port 80 to HTTPS, so requests would loop. Let nothing but the proxy reach"
+    echo "### this server. See \"HTTPS handled by your proxy\" in README.md, which also covers verifying the"
+    echo "### portal's certificate."
     echo
 else
     echo "### Reconfiguring renewal method to webroot..."

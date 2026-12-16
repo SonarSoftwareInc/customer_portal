@@ -77,10 +77,14 @@ The installer then gives the portal a self-signed certificate, valid for 10 year
 
 Set up your proxy to:
 
-* Connect to the portal server over HTTPS on port 443 and accept its self-signed certificate. Do not send requests to port 80: the portal redirects them to HTTPS, so they would loop.
+* Connect to the portal server over HTTPS on port 443. Do not send requests to port 80: the portal redirects them to HTTPS, so they would loop.
 * Pass the original `Host` header through, and set `X-Forwarded-For` to the customer's address.
 
-In Cloudflare, for example, set the SSL/TLS encryption mode to **Full**; **Flexible** connects on port 80 and loops. In nginx, which does not check the certificate of the server it passes requests to unless `proxy_ssl_verify` is on:
+Then make sure nothing but your proxy can reach the portal server on ports 80 and 443, with a firewall or your hosting provider's network rules. Otherwise customers can go around the proxy, and if `TRUSTED_PROXIES` is `*`, they can choose the address the portal sees for them. See [UPGRADE.md](UPGRADE.md).
+
+The self-signed certificate encrypts the connection between your proxy and the portal, but your proxy cannot use it to check that it reached your portal server. Unless the two share a private network, have your proxy verify the portal's certificate: replace `fullchain.pem` and `privkey.pem` in `data/certbot/conf/live/<your portal domain>/` with a certificate your proxy trusts, such as a Cloudflare Origin CA certificate, then run `sudo docker compose restart app`. Running the installer again keeps these files.
+
+In Cloudflare, for example, set the SSL/TLS encryption mode to **Full (strict)** with an Origin CA certificate, or **Full** to accept the self-signed one; **Flexible** connects on port 80 and loops. nginx accepts any certificate from the server it passes requests to unless `proxy_ssl_verify` is on:
 
 ```
 location / {
@@ -88,12 +92,15 @@ location / {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+
+    # To verify the portal's certificate, with the CA that issued it:
+    # proxy_ssl_verify on;
+    # proxy_ssl_trusted_certificate /etc/nginx/portal-ca.pem;
+    # proxy_ssl_name portal.example.com;
 }
 ```
 
-If your proxy should verify the portal's certificate (Cloudflare's **Full (strict)** mode, for example), replace `fullchain.pem` and `privkey.pem` in `data/certbot/conf/live/<your portal domain>/` with a certificate it trusts, such as a Cloudflare Origin CA certificate, then run `sudo docker compose restart app`. Running the installer again keeps these files.
-
-The installer saves the choice as `SKIP_CERTBOT=true` in `.env`, so running it again keeps it without the option. To switch to Let's Encrypt, make sure it can reach the portal server on port 80, set `SKIP_CERTBOT=false` in `.env`, and run the installer again. This replaces the certificate in `data/certbot/conf/live/<your portal domain>/`.
+The installer saves the choice as `SKIP_CERTBOT=true` in `.env`, so running it again keeps it without the option. To switch to Let's Encrypt, make sure it can reach the portal server on port 80, set `SKIP_CERTBOT=false` in `.env`, and run the installer again. This replaces the certificate in `data/certbot/conf/live/<your portal domain>/`, so keep a copy of one you put there yourself. If Let's Encrypt still cannot reach the server, the installer stops with the portal down; running it again with `--skip-certbot` brings the portal back with a new self-signed certificate.
 
 ## Common tasks
 
