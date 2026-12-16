@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+    cat <<'EOF'
+Usage: sudo ./install.sh [--skip-certbot]
+
+  --skip-certbot  Do not request a Let's Encrypt certificate. Use this when your own
+                  reverse proxy, load balancer or CDN handles HTTPS for the portal and
+                  Let's Encrypt cannot reach this server on port 80. The portal gets a
+                  self-signed certificate instead. See "Running behind a proxy" in
+                  README.md. The choice is saved in .env, so running the script again
+                  keeps it.
+  -h, --help      Show this help.
+EOF
+}
+
+SKIP_CERTBOT_OPTION=false
+for arg in "$@"; do
+    case "$arg" in
+        --skip-certbot) SKIP_CERTBOT_OPTION=true ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $arg"; echo; usage; exit 1 ;;
+    esac
+done
+
 if [ $UID != 0 ]; then
     echo This must be run as root.
     exit 1
@@ -54,10 +77,26 @@ if [ -f .env ]; then
     $COMPOSE stop
 fi
 
+# --skip-certbot is saved in .env, so running the script again keeps a portal
+# behind a proxy off Let's Encrypt without the option being given again.
+if [ "$SKIP_CERTBOT_OPTION" = true ]; then
+    SKIP_CERTBOT=true
+elif [ "${SKIP_CERTBOT:-false}" = true ]; then
+    echo "### SKIP_CERTBOT=true is set in .env, so no Let's Encrypt certificate will be requested."
+else
+    SKIP_CERTBOT=false
+fi
+
 # lsof is missing from minimal Ubuntu images, and the port check below needs it.
 if ! [ -x "$(command -v lsof)" ]; then
     apt-get update
     apt-get install -y lsof
+fi
+
+# With --skip-certbot the self-signed certificate is made with openssl.
+if [ "$SKIP_CERTBOT" = true ] && ! [ -x "$(command -v openssl)" ]; then
+    apt-get update
+    apt-get install -y openssl
 fi
 
 if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
@@ -86,11 +125,30 @@ ask API_USERNAME -ep "Enter Your API Username: " -i "${API_USERNAME:-}"
 ask API_PASSWORD -esp "Enter Your API Password (output will not be displayed): "
 echo
 ask SONAR_URL -ep "Enter Your Instance URL (e.g. https://example.sonar.software): " -i "${SONAR_URL:-}"
-ask EMAIL_ADDRESS -ep "Enter your email address: " -i "${EMAIL_ADDRESS:-}"
+if [ "$SKIP_CERTBOT" = true ]; then
+    # The email address is only used to register with Let's Encrypt.
+    EMAIL_ADDRESS="${EMAIL_ADDRESS:-}"
+else
+    ask EMAIL_ADDRESS -ep "Enter your email address: " -i "${EMAIL_ADDRESS:-}"
+fi
 
 # New installations restrict forwarded headers to the proxies listed in TRUSTED_PROXIES.
 TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-true}"
-if [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
+if [ "$TRUSTED_PROXIES_ENABLED" = "true" ] && [ "$SKIP_CERTBOT" = true ]; then
+    # Customers always come through the proxy here. A blank list would make the
+    # portal treat the proxy as the client, so every customer would share one
+    # set of limits on failed login, sign-up and password reset attempts.
+    echo "Customers reach the portal through your proxy. Enter the proxy addresses or CIDR ranges to trust,"
+    echo "comma-separated, or * if nothing but the proxy can reach the portal."
+    while :; do
+        ask TRUSTED_PROXIES -ep "Trusted proxies: " -i "${TRUSTED_PROXIES:-}"
+        TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
+        if [ -n "$TRUSTED_PROXIES" ]; then
+            break
+        fi
+        echo "### Enter at least one address or CIDR range, or *."
+    done
+elif [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
     echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
     echo "CIDR ranges to trust, comma-separated, or * if nothing but the proxy can reach the portal."
     echo "Leave this blank if customers connect to this server directly."
@@ -112,6 +170,7 @@ cat <<- EOF > ".env"
         EMAIL_ADDRESS='$EMAIL_ADDRESS'
         TRUSTED_PROXIES_ENABLED='$TRUSTED_PROXIES_ENABLED'
         TRUSTED_PROXIES='${TRUSTED_PROXIES:-}'
+        SKIP_CERTBOT='$SKIP_CERTBOT'
         WUD_ADMIN_PASSWORD='$WUD_ADMIN_PASSWORD'
 EOF
 
@@ -125,30 +184,65 @@ export WUD_ADMIN_PASSWORD
 
 docker pull sonarsoftware/customerportal:next
 
-echo "### Deleting old certificate for $NGINX_HOST ..."
-rm -rf ./data/certbot/conf/live/$NGINX_HOST && \
-rm -rf ./data/certbot/conf/archive/$NGINX_HOST && \
-rm -rf ./data/certbot/conf/renewal/$NGINX_HOST.conf
-echo
+# nginx in the portal container serves HTTPS with the certificate in this
+# directory, and does not start without one.
+CERT_DIR="./data/certbot/conf/live/$NGINX_HOST"
 
-echo "### Requesting Let's Encrypt certificate for $NGINX_HOST ..."
+delete_certificate() {
+    rm -rf "./data/certbot/conf/live/$NGINX_HOST"
+    rm -rf "./data/certbot/conf/archive/$NGINX_HOST"
+    rm -rf "./data/certbot/conf/renewal/$NGINX_HOST.conf"
+}
 
-case "$EMAIL_ADDRESS" in
-  "") email_arg="--register-unsafely-without-email" ;;
-  *) email_arg="--email $EMAIL_ADDRESS" ;;
-esac
+if [ "$SKIP_CERTBOT" = true ]; then
+    # Let's Encrypt cannot reach a portal behind a proxy that handles HTTPS, so
+    # a certificate it issued earlier could not be renewed, and the certbot
+    # container would keep trying. Its renewal file tells it apart from a
+    # certificate put here by hand.
+    if [ -f "./data/certbot/conf/renewal/$NGINX_HOST.conf" ]; then
+        echo "### Deleting the Let's Encrypt certificate for $NGINX_HOST ..."
+        delete_certificate
+    fi
 
-$COMPOSE run --rm \
-    -p 80:80 \
-    -p 443:443 \
-    --entrypoint "\
-      certbot certonly --standalone \
-        $email_arg \
-        -d $NGINX_HOST \
-        --rsa-key-size 4096 \
-        --agree-tos \
-        --force-renewal" certbot
-echo
+    # Keep a certificate from an earlier run, or one put here for the proxy to
+    # verify (README.md, "Running behind a proxy").
+    if [ -f "$CERT_DIR/fullchain.pem" ] && [ -f "$CERT_DIR/privkey.pem" ]; then
+        echo "### Keeping the existing certificate in $CERT_DIR"
+    else
+        echo "### Generating a self-signed certificate for $NGINX_HOST ..."
+        mkdir -p "$CERT_DIR"
+        openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes \
+            -keyout "$CERT_DIR/privkey.pem" \
+            -out "$CERT_DIR/fullchain.pem" \
+            -subj "/CN=$NGINX_HOST" \
+            -addext "subjectAltName=DNS:$NGINX_HOST"
+        chmod 600 "$CERT_DIR/privkey.pem"
+    fi
+    echo
+else
+    echo "### Deleting old certificate for $NGINX_HOST ..."
+    delete_certificate
+    echo
+
+    echo "### Requesting Let's Encrypt certificate for $NGINX_HOST ..."
+
+    case "$EMAIL_ADDRESS" in
+      "") email_arg="--register-unsafely-without-email" ;;
+      *) email_arg="--email $EMAIL_ADDRESS" ;;
+    esac
+
+    $COMPOSE run --rm \
+        -p 80:80 \
+        -p 443:443 \
+        --entrypoint "\
+          certbot certonly --standalone \
+            $email_arg \
+            -d $NGINX_HOST \
+            --rsa-key-size 4096 \
+            --agree-tos \
+            --force-renewal" certbot
+    echo
+fi
 
 $COMPOSE up -d --remove-orphans
 
@@ -156,15 +250,22 @@ until [ "`docker inspect -f {{.State.Running}} sonar-customerportal`"=="true" ];
     sleep 0.1;
 done;
 
-echo "### Reconfiguring renewal method to webroot..."
+if [ "$SKIP_CERTBOT" = true ]; then
+    echo "### HTTPS is left to your proxy. Have it connect to this server over HTTPS on port 443 and accept"
+    echo "### the portal's self-signed certificate. Do not send it to port 80: the portal redirects that to"
+    echo "### HTTPS, so requests would loop. See \"Running behind a proxy\" in README.md."
+    echo
+else
+    echo "### Reconfiguring renewal method to webroot..."
 
-$COMPOSE run --rm \
-    --entrypoint "\
-      certbot certonly --webroot \
-        -d $NGINX_HOST \
-        -w /var/www/certbot \
-        --force-renewal" certbot
-echo
+    $COMPOSE run --rm \
+        --entrypoint "\
+          certbot certonly --webroot \
+            -d $NGINX_HOST \
+            -w /var/www/certbot \
+            --force-renewal" certbot
+    echo
+fi
 
 echo "### The app key is: $APP_KEY";
 echo "### Back this up somewhere in case you need it."
