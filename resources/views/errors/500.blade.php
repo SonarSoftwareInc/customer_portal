@@ -13,7 +13,7 @@
                         @if($exception->getMessage() == 'You are not authorized to perform that action')
                             {{trans("errors.apiPermissionsFailure")}}
                         @else
-                            An Error has occurred. {{ $exception->getMessage() }}
+                            {{trans("errors.unexpectedError")}}
                         @endif
                     </div>
                 </div>

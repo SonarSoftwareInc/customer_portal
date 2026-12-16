@@ -51,6 +51,7 @@ return [
     'noKeyFound' => 'No settings key found. Please run the settings key generation script and try again.',
     'invalidSettingsKey' => 'Invalid settings key.',
     '500error' => '500 Error',
+    'unexpectedError' => 'An unexpected error has occurred. Please try again later.',
     'apiPermissionsFailure' => 'Your API user is not setup with the correct permissions. Verify the permissions are setup per the <a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">readme</a> document.',
     'stripePaymentMethodNotFound' => 'No Stripe PaymentMethod found with that ID',
     'phoneNumberNotValid' => "A phone number cannot be saved. Please remove it and try again.",

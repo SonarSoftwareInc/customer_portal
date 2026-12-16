@@ -51,6 +51,7 @@ return [
     'noKeyFound' => 'No se encontró una clave de configuración. Por favor, ejecuta el script de generación de clave de configuración e inténtalo de nuevo.',
     'invalidSettingsKey' => 'Clave de configuración no válida.',
     '500error' => 'Error 500',
+    'unexpectedError' => 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo más tarde.',
     'apiPermissionsFailure' => 'Tu usuario de API no está configurado con los permisos correctos. Verifica que los permisos estén configurados según el <a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">documento readme</a>.',
     'stripePaymentMethodNotFound' => 'No se encontró un Stripe PaymentMethod con esa ID.',
     'phoneNumberNotValid' => 'No se puede guardar el número de teléfono. Por favor, elimínalo e inténtalo de nuevo.',
