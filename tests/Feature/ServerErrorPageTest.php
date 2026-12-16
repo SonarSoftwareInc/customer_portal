@@ -65,4 +65,38 @@ class ServerErrorPageTest extends TestCase
         $response->assertSee(trans('errors.apiPermissionsFailure'));
         $response->assertDontSee(trans('errors.unexpectedError'));
     }
+
+    public function testPageUsesTheCustomersLanguage(): void
+    {
+        foreach (['es', 'fr'] as $language) {
+            $response = $this->withUnencryptedCookie('language', $language)->get('/_test/runtime-exception');
+
+            $response->assertStatus(500);
+            $response->assertSee(trans('errors.500error', [], $language));
+            $response->assertSee(trans('errors.unexpectedError', [], $language));
+            $response->assertDontSee(trans('errors.unexpectedError', [], 'en'));
+        }
+    }
+
+    public function testPageFallsBackToEnglishWhenTheDatabaseIsUnavailable(): void
+    {
+        // A logged-in customer's saved language is read from the database, which may be
+        // the very thing that is broken when this page is shown.
+        config([
+            'database.connections.sqlite.database' => '/nonexistent/database.sqlite',
+            'app.locale' => 'es',
+        ]);
+
+        Route::middleware(['web', 'language'])->get('/_test/database-down', function () {
+            return 'ok';
+        });
+
+        $response = $this->withSession(['user' => (object) ['username' => 'someone']])
+            ->get('/_test/database-down');
+
+        $response->assertStatus(500);
+        $response->assertSee(trans('errors.unexpectedError', [], 'en'));
+        $response->assertDontSee(trans('errors.unexpectedError', [], 'es'));
+        $response->assertDontSee('database.sqlite');
+    }
 }
