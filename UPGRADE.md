@@ -74,7 +74,9 @@ If you are running an existing deployment of the customer portal, manual action 
 
 **If your installation still runs Watchtower (it predates the move to WUD), follow [MIGRATION.md](MIGRATION.md) instead. The current `docker-compose.yml` already includes steps 2 and 3 below.**
 
-**Ubuntu 24.04 or newer is required; older Ubuntu releases are not supported.**
+**Ubuntu 22.04 or newer is required; older Ubuntu releases are not supported.**
+Ubuntu 22.04 is supported until it reaches end of life on May 31, 2027; after that date our support for it ends and Ubuntu 24.04 or newer is required.
+
 To upgrade Ubuntu, follow the instructions from our knowledge base:
 https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrades
 

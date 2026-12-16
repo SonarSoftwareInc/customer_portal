@@ -12,7 +12,7 @@ These instructions will get you set up and running with SSL through [LetsEncrypt
 
 > **Already running the customer portal?** Installations that still use Watchtower for updates need a one-time migration to keep updating, and to keep working on Docker Engine 29 and newer. If `sudo docker ps -a` lists a `watchtower` container, or `docker-compose` fails with `client version 1.36 is too old`, follow the steps in [MIGRATION.md](MIGRATION.md).
 
-You'll need a machine running Ubuntu 24.04 or newer (x64). **Ubuntu releases older than 24.04 are not supported.** The installation script currently assumes a Debian-based distro. We recommend a minimum of 2 vCPUs, at least 2GB of RAM, and at least 25 GB of storage.
+You'll need a machine running Ubuntu 22.04 or newer (x64). **Ubuntu releases older than 22.04 are not supported.** Ubuntu 22.04 is supported until it reaches end of life on May 31, 2027; after that date our support for it ends and Ubuntu 24.04 or newer is required. The installation script currently assumes a Debian-based distro. We recommend a minimum of 2 vCPUs, at least 2GB of RAM, and at least 25 GB of storage.
 
 It will need a public facing IP address and a valid domain name pointing to it (e.g. portal.myisp.com).
 
