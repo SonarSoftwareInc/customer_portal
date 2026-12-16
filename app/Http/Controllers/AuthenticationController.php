@@ -355,7 +355,7 @@ class AuthenticationController extends Controller
                 ->withErrors(utrans('errors.invalidToken', [], $request));
         }
 
-        if ($passwordReset->email != $request->input('email')) {
+        if (strtolower(trim($passwordReset->email)) != strtolower(trim($request->input('email')))) {
             $this->incrementThrottleValue('password_update', $throttleKey);
 
             return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request));
