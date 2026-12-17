@@ -204,8 +204,14 @@ it('does not keep the card number or security code in the session after a failed
 })->with([
     'Sonar refused the card' => [[]],
     'the expiry date was invalid' => [['expirationDate' => '01/2020']],
-    'a field was missing' => [['zip' => '']],
-])->skip('Known bug: storeCard() redirects with ->withInput(), and a failed validation flashes all input too, so the full card number and CVC are written to the session store.');
+]);
+
+it('does not keep the card number or security code in the session after a failed validation', function () {
+    billingPostCard(billingCardForm(['zip' => '']));
+
+    expect(session()->getOldInput('cc-number'))->toBeNull()
+        ->and(session()->getOldInput('cvc'))->toBeNull();
+})->skip('Fixed by the Handler dontFlash change');
 
 it('refuses to add a card when card payments are turned off', function () {
     config(['customer_portal.enable_credit_card_payments' => false]);

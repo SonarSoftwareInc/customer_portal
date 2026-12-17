@@ -403,7 +403,7 @@ describe('with a new card', function () {
 
         expect(session()->getOldInput('cc-number'))->toBeNull()
             ->and(session()->getOldInput('cvc'))->toBeNull();
-    })->skip('Known bug: withInput() flashes the full card number and CVC to the session store');
+    });
 
     it('refuses a new card when card payments are disabled', function () {
         config(['customer_portal.enable_credit_card_payments' => 0]);
