@@ -15,7 +15,6 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -60,17 +59,13 @@ class BillingController extends Controller
         $accountDetails = $this->accountController->getAccountDetails(get_user()->account_id);
         $billingDetails = $this->getAccountBillingDetails();
         $invoices = $this->getInvoices();
-        $invoices = $this->paginate($invoices, 5, false, ['path' => '/portal/billing/invoices']);
+        $invoices = $this->paginate($invoices, 5, ['path' => '/portal/billing/invoices']);
         $transactions = $this->getTransactions();
-        $transactions = $this->paginate($transactions, 5, false, ['path' => '/portal/billing/transaction']);
+        $transactions = $this->paginate($transactions, 5, ['path' => '/portal/billing/transaction']);
         $paymentMethods = $this->getPaymentMethods();
 
         $historicalUsage = $this->getHistoricalUsage();
-        $policyDetails = $this->getPolicyDetails();
         $currentUsage = $historicalUsage ? $historicalUsage[0] : [];
-        $calculatedCap = $policyDetails->policy_cap_in_gigabytes
-            + round($policyDetails->rollover_available_in_bytes / 1000 ** 3, 2)
-            + round($policyDetails->purchased_top_off_total_in_bytes / 1000 ** 3, 2);
 
         $values = [
             'amount_due' => $billingDetails->balance_due,
@@ -78,7 +73,6 @@ class BillingController extends Controller
             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
             'total_balance' => $billingDetails->total_balance,
             'available_funds' => $billingDetails->available_funds,
-            'payment_past_due' => $this->isPaymentPastDue(),
             'balance_minus_funds' => bcsub($billingDetails->total_balance, $billingDetails->available_funds, 2),
             'currentUsage' => $currentUsage,
             'account_id' => get_user()->account_id,
@@ -199,7 +193,7 @@ class BillingController extends Controller
         switch ($request->input('payment_method')) {
             case 'new_card':
                 try {
-                    $result = $this->payWithNewTokenizedCreditCard($request);
+                    $this->payWithNewTokenizedCreditCard($request);
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -208,7 +202,7 @@ class BillingController extends Controller
                 break;
             default:
                 try {
-                    $result = $this->payWithExistingPaymentMethod($request);
+                    $this->payWithExistingPaymentMethod($request);
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -218,13 +212,10 @@ class BillingController extends Controller
         }
 
         $this->clearBillingCache();
-        if ($result->success == true) {
-            return redirect()
-                ->action([BillingController::class, 'index'])
-                ->with('success', utrans('billing.paymentWasSuccessful'));
-        } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailedNoReason'));
-        }
+
+        return redirect()
+            ->action([BillingController::class, 'index'])
+            ->with('success', utrans('billing.paymentWasSuccessful'));
     }
 
     /**
@@ -470,11 +461,7 @@ class BillingController extends Controller
             return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput();
         }
 
-        try {
-            $bankAccount = $this->createBankAccountObjectFromRequest($request);
-        } catch (Exception $e) {
-            return redirect()->back()->withErrors($e->getMessage())->withInput();
-        }
+        $bankAccount = $this->createBankAccountObjectFromRequest($request);
 
         try {
             $address = [
@@ -727,27 +714,6 @@ class BillingController extends Controller
     }
 
     /**
-     * Check if the payment is past due
-     */
-    private function isPaymentPastDue(): bool
-    {
-        $invoices = $this->getInvoices();
-        $now = Carbon::now(config('app.timezone'));
-
-        foreach ($invoices as $invoice) {
-            if ($invoice->remaining_due <= 0) {
-                continue;
-            }
-            $invoiceDueDate = new Carbon($invoice->due_date);
-            if ($invoiceDueDate->lte($now)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Generate a formatted list of payment methods for the make payment page
      */
     private function generatePaymentMethodListForPaymentPage(): array
@@ -932,25 +898,6 @@ class BillingController extends Controller
     }
 
     /**
-     * Get cached usage based billing policy details. Cache is lower on this one in case service is changed.
-     */
-    private function getPolicyDetails(): mixed
-    {
-        if (!Cache::tags('usage_based_billing_policy_details')->has(get_user()->account_id)) {
-            $policyDetails = $this->frameworkDataUsageController->getUsageBasedBillingPolicyDetails(
-                get_user()->account_id
-            );
-            Cache::tags('usage_based_billing_policy_details')->put(
-                get_user()->account_id,
-                $policyDetails,
-                Carbon::now()->addMinutes(10)
-            );
-        }
-
-        return Cache::tags('usage_based_billing_policy_details')->get(get_user()->account_id);
-    }
-
-    /**
      * Get cached historical data usage
      */
     private function getHistoricalUsage(): mixed
@@ -996,12 +943,8 @@ class BillingController extends Controller
         return $formattedData;
     }
 
-    private function paginate($items, $perPage, $setDefaultOption = true, $options = [])
+    private function paginate($items, $perPage, $options)
     {
-        if ($setDefaultOption) {
-            $options = ['path' => request()->url(), 'query' => request()->query()];
-        }
-
         $requestUrl = $this->cleanUrl(request()->url());
 
         if (isset($options['path']) && $_SERVER['HTTP_HOST'] . $options['path'] == $requestUrl) {

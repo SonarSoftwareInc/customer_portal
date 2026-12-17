@@ -1,12 +1,10 @@
 <?php
 
-use Illuminate\Support\Carbon;
-
 require_once __DIR__.'/helpers.php';
 
 /*
- * The billing dashboard (BillingController::index): balances, the past due
- * flag, invoices, payment methods, data usage and FCC broadband labels.
+ * The billing dashboard (BillingController::index): balances, invoices,
+ * payment methods, data usage and FCC broadband labels.
  * The transaction list has its own file.
  */
 
@@ -72,46 +70,6 @@ describe('balances', function () {
         sonar()->failWith('GET', billingAccountPath());
 
         billingDashboard()->assertStatus(500);
-    });
-});
-
-describe('past due flag', function () {
-    it('is set according to the unpaid invoices', function (array $invoices, bool $expected) {
-        sonar()->respondWith('GET', billingAccountPath('/invoices'), $invoices);
-
-        billingDashboard()
-            ->assertOk()
-            ->assertViewHas('values', fn (array $values) => $values['payment_past_due'] === $expected);
-    })->with([
-        'unpaid invoice due in the past' => [[billingInvoicePayload(['due_date' => '2001-01-01'])], true],
-        'unpaid invoice due in the future' => [[billingInvoicePayload(['due_date' => '2099-01-01'])], false],
-        'paid invoice due in the past' => [[billingInvoicePayload(['due_date' => '2001-01-01', 'remaining_due' => 0])], false],
-        'overpaid invoice due in the past' => [[billingInvoicePayload(['due_date' => '2001-01-01', 'remaining_due' => -5])], false],
-        'voided unpaid invoice due in the past' => [[billingInvoicePayload(['due_date' => '2001-01-01', 'void' => 1])], false],
-        'one overdue invoice among current ones' => [[
-            billingInvoicePayload(['id' => 1, 'due_date' => '2099-01-01']),
-            billingInvoicePayload(['id' => 2, 'due_date' => '2001-01-01', 'remaining_due' => 0]),
-            billingInvoicePayload(['id' => 3, 'due_date' => '2001-01-01']),
-        ], true],
-        'no invoices' => [[], false],
-    ]);
-
-    it('counts an invoice that is due today as past due', function () {
-        Carbon::setTestNow('2030-06-15 12:00:00');
-        sonar()->respondWith('GET', billingAccountPath('/invoices'), [
-            billingInvoicePayload(['due_date' => '2030-06-15']),
-        ]);
-
-        billingDashboard()->assertViewHas('values', fn (array $values) => $values['payment_past_due'] === true);
-    });
-
-    it('does not count an invoice that is due tomorrow', function () {
-        Carbon::setTestNow('2030-06-15 12:00:00');
-        sonar()->respondWith('GET', billingAccountPath('/invoices'), [
-            billingInvoicePayload(['due_date' => '2030-06-16']),
-        ]);
-
-        billingDashboard()->assertViewHas('values', fn (array $values) => $values['payment_past_due'] === false);
     });
 });
 
@@ -351,12 +309,6 @@ describe('data usage', function () {
             ->assertOk()
             ->assertDontSee('Current Data Usage')
             ->assertViewHas('values', fn (array $values) => $values['currentUsage'] === []);
-    });
-
-    it('asks Sonar for the usage based billing policy of the account', function () {
-        billingDashboard()->assertOk();
-
-        expect(billingFetchCount('/usage_based_billing_policy_details'))->toBe(1);
     });
 });
 
