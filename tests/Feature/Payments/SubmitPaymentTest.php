@@ -312,18 +312,25 @@ describe('with a new card', function () {
             ->and(paymentsErrors()[0])->not->toContain('{error}');
     });
 
-    it('reports a failure when Sonar declines the one-time charge', function (array $result) {
+    it('reports a failure when Sonar declines the one-time charge', function (array $result, Closure $expected) {
         sonar()->respondWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, $result);
 
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
             ->post(PAYMENTS_PAGE, paymentsNewCardForm())
             ->assertRedirect(PAYMENTS_PAGE)
-            ->assertSessionMissing('success')
-            ->assertSessionHasErrors();
+            ->assertSessionMissing('success');
+
+        expect(paymentsErrors())->toBe([$expected()]);
     })->with([
-        'with a reason' => [['success' => false, 'message' => 'Do not honour']],
-        'without a reason' => [['success' => false, 'message' => '']],
+        'with a reason' => [
+            ['success' => false, 'message' => 'Do not honour'],
+            fn () => __('errors.paymentFailed', ['error' => 'Do not honour']),
+        ],
+        'without a reason' => [
+            ['success' => false, 'message' => ''],
+            fn () => __('errors.paymentFailedNoReason'),
+        ],
     ]);
 
     it('reports a generic error when Sonar rejects the one-time charge, without repeating what Sonar said', function () {
@@ -377,10 +384,10 @@ describe('with a new card', function () {
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
             ->post(PAYMENTS_PAGE, paymentsNewCardForm(['cvc' => $cvc]))
-            ->assertRedirect(PAYMENTS_PAGE)
-            ->assertSessionHasErrors();
+            ->assertRedirect(PAYMENTS_PAGE);
 
-        expect(paymentsSonarWrites())->toBe([]);
+        expect(paymentsErrors())->toBe([__('errors.invalidSecurityCode')])
+            ->and(paymentsSonarWrites())->toBe([]);
     })->with([
         'too short' => ['12'],
         'not digits' => ['abc'],
@@ -392,7 +399,7 @@ describe('with a new card', function () {
             ->post(PAYMENTS_PAGE, paymentsNewCardForm(['expirationDate' => '12/2020']))
             ->assertRedirect(PAYMENTS_PAGE);
 
-        expect(paymentsErrors())->toBe([__('errors.invalidExpirationDate')]);
+        expect(paymentsErrors())->toBe([__('errors.creditCardExpired')]);
     });
 
     it('says the expiry date is invalid when it has no month/year separator', function () {

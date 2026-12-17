@@ -163,7 +163,7 @@ it('tells the customer their card has expired', function () {
 it('does not show the customer a PHP warning when the expiry date has no slash', function () {
     billingPostCard(billingCardForm(['expirationDate' => '122099']));
 
-    expect(billingFlashedErrors())->not->toBe([])->not->toContain('Undefined array key 1');
+    expect(billingFlashedErrors())->toBe([__('errors.invalidExpirationDate')]);
 });
 
 it('rejects a state that does not belong to the country', function () {

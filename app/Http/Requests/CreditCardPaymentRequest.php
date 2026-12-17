@@ -37,4 +37,15 @@ class CreditCardPaymentRequest extends FormRequest
             'cvc' => 'required_if:payment_method,new_card'.($payingWithNewCard ? '|nullable|digits_between:3,4' : ''),
         ];
     }
+
+    /**
+     * Get the error messages for the defined validation rules.
+     */
+    public function messages(): array
+    {
+        return [
+            'cvc.numeric' => utrans('errors.invalidSecurityCode'),
+            'cvc.digits_between' => utrans('errors.invalidSecurityCode'),
+        ];
+    }
 }

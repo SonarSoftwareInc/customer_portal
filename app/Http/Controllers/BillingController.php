@@ -223,7 +223,7 @@ class BillingController extends Controller
                 ->action([BillingController::class, 'index'])
                 ->with('success', utrans('billing.paymentWasSuccessful'));
         } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailed'));
+            return redirect()->back()->withErrors(utrans('errors.paymentFailedNoReason'));
         }
     }
 
@@ -272,7 +272,11 @@ class BillingController extends Controller
                 ->action([BillingController::class, 'index'])
                 ->with('success', utrans('billing.paymentWasSuccessful'));
         } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailed', ['error' => $result->message], $request))->withInput($request->except(['cc-number', 'cvc']));
+            $error = trim((string) ($result->message ?? '')) === ''
+                ? utrans('errors.paymentFailedNoReason', [], $request)
+                : utrans('errors.paymentFailed', ['error' => $result->message], $request);
+
+            return redirect()->back()->withErrors($error)->withInput($request->except(['cc-number', 'cvc']));
         }
     }
 
@@ -557,7 +561,7 @@ class BillingController extends Controller
                 return $result;
             }
             // Otherwise card save failed - throw exception (status quo)
-            throw new InvalidArgumentException(utrans('errors.paymentFailed'));
+            throw new InvalidArgumentException(utrans('errors.paymentFailedNoReason'));
         }
 
         unset($creditCard);
@@ -590,7 +594,7 @@ class BillingController extends Controller
         }
 
         if ($result->success !== true) {
-            throw new InvalidArgumentException(utrans('errors.paymentFailed'));
+            throw new InvalidArgumentException(utrans('errors.paymentFailedNoReason'));
         }
 
         unset($creditCard);
@@ -827,9 +831,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
-            throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
-        }
+        $this->assertExpirationDateIsUsable($year, $month);
 
         return new CreditCard([
             'name' => $request->input('name'),
@@ -846,6 +848,25 @@ class BillingController extends Controller
     }
 
     /**
+     * Refuse an expiry date that is malformed or already in the past, saying which.
+     *
+     * @throws InvalidArgumentException
+     */
+    private function assertExpirationDateIsUsable($year, $month): void
+    {
+        if (CreditCardValidator::validDate($year, $month)['valid'] === true) {
+            return;
+        }
+
+        $isWellFormed = ctype_digit((string) $year) && strlen((string) $year) === 4
+            && ctype_digit((string) $month) && (int) $month >= 1 && (int) $month <= 12;
+
+        throw new InvalidArgumentException(
+            utrans($isWellFormed ? 'errors.creditCardExpired' : 'errors.invalidExpirationDate')
+        );
+    }
+
+    /**
      * Create a tokenized credit card object from a request
      */
     private function createTokenizedCreditCardObjectFromRequest($request): TokenizedCreditCard
@@ -854,9 +875,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
-            throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
-        }
+        $this->assertExpirationDateIsUsable($year, $month);
 
         return new TokenizedCreditCard([
             'customer_id' => $request->input('customerId'),

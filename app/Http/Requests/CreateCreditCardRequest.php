@@ -32,4 +32,15 @@ class CreateCreditCardRequest extends FormRequest
             'cvc' => 'required|numeric|digits_between:3,4',
         ];
     }
+
+    /**
+     * Get the error messages for the defined validation rules.
+     */
+    public function messages(): array
+    {
+        return [
+            'cvc.numeric' => utrans('errors.invalidSecurityCode'),
+            'cvc.digits_between' => utrans('errors.invalidSecurityCode'),
+        ];
+    }
 }
