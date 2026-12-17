@@ -43,14 +43,14 @@ describe('for a logged in customer', function () {
 
 describe('for the settings page', function () {
     it('returns the subdivisions once the settings key has been entered', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->getJson('/settings/subdivisions/US')
             ->assertOk()
             ->assertJsonPath('subdivisions.WI', 'Wisconsin');
     });
 
     it('rejects an unknown country', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->getJson('/settings/subdivisions/XX')
             ->assertStatus(422)
             ->assertExactJson(['error' => 'XX is not a valid country code.']);

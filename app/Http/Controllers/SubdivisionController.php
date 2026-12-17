@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\SystemSetting;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class SubdivisionController extends Controller
      */
     public function authenticate(Request $request, $country): JsonResponse
     {
-        if ($request->session()->get('settings_authenticated') === 1) {
+        if (SystemSetting::settingsUnlockedBy($request->session()->get('settings_authenticated'))) {
             try {
                 $subdivisions = subdivisions($country);
             } catch (Exception $e) {

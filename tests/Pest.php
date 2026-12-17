@@ -74,3 +74,16 @@ function customerSession(array $user = []): array
         ], $user),
     ];
 }
+
+/**
+ * The session of an admin who unlocked /settings with the current settings
+ * key: what the portal stores once the key form accepted the key. Creates the
+ * settings row when there is none, because without a key nothing can be
+ * unlocked. Use as $this->withSession(settingsSession())->get(...).
+ */
+function settingsSession(): array
+{
+    $settings = SystemSetting::first() ?? systemSetting();
+
+    return ['settings_authenticated' => $settings->settingsKeyFingerprint()];
+}
