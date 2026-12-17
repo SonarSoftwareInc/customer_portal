@@ -105,6 +105,17 @@ describe('with a saved payment method', function () {
         'surrounded by spaces' => ['  54.99 ', '54.99'],
     ]);
 
+    it('ignores a security code left in the hidden new card fields', function () {
+        sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
+
+        $this->withSession(customerSession())
+            ->post(PAYMENTS_PAGE, ['payment_method' => '6001_credit_card', 'amount' => '54.99', 'cvc' => '12'])
+            ->assertRedirect(paymentsBillingPage())
+            ->assertSessionHas('success');
+
+        expect(sonar()->requestsTo('POST', PAYMENTS_SONAR_PAYMENT))->toHaveCount(1);
+    });
+
     it('passes the payment tracker id of the form on to Sonar so a double submit can be recognised', function () {
         sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
         $form = ['payment_method' => '6001_credit_card', 'amount' => '54.99', 'payment_tracker_id' => 'tracker-abc'];
@@ -373,7 +384,7 @@ describe('with a new card', function () {
     })->with([
         'too short' => ['12'],
         'not digits' => ['abc'],
-    ])->skip('Known bug: the framework package zero-pads the CVC before validating it, so any value passes');
+    ]);
 
     it('says the card has expired when the expiry date is in the past', function () {
         $this->withSession(customerSession())

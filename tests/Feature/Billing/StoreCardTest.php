@@ -110,6 +110,8 @@ it('rejects a form that fails validation', function (array $overrides, string $f
     'no zip' => [['zip' => ''], 'zip'],
     'no security code' => [['cvc' => ''], 'cvc'],
     'security code that is not a number' => [['cvc' => '12a'], 'cvc'],
+    'security code of two digits' => [['cvc' => '12'], 'cvc'],
+    'security code of five digits' => [['cvc' => '12345'], 'cvc'],
     'autopay flag that is not a boolean' => [['auto' => 'yes'], 'auto'],
 ]);
 
@@ -174,7 +176,7 @@ it('rejects a state that does not belong to the country', function () {
 });
 
 it('rejects a security code of the wrong length for the card', function () {
-    billingPostCard(billingCardForm(['cvc' => '12345']))
+    billingPostCard(billingCardForm(['cvc' => '1234']))
         ->assertRedirect('/portal/billing/payment_methods/credit_card/create')
         ->assertSessionMissing('success');
 

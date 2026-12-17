@@ -331,3 +331,10 @@ it('redirects a guest to the login page', function () {
 
     expect(sonar()->requests())->toBe([]);
 });
+
+it('checks the length of the security code in the browser too', function () {
+    $this->withSession(customerSession())
+        ->get(PAYMENTS_PAGE)
+        ->assertOk()
+        ->assertSee('["DigitsBetween",["3","4"],"The cvc field must be between 3 and 4 digits.",false,"cvc"]', false);
+});
