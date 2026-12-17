@@ -254,7 +254,7 @@ describe('buying a top off', function () {
             ->assertSessionHasErrors('quantity');
 
         expect(sonar()->requestsTo('POST', ACCOUNT_TOP_OFF_PATH))->toBeEmpty();
-    })->skip('Known bug: AddTopOffRequest does not make quantity required, so a request without one orders a top off of quantity 0 from Sonar.');
+    });
 
     it('orders nothing when the policy does not allow top offs', function () {
         sonar()->respondWith('GET', ACCOUNT_USAGE_POLICY_PATH, accountUsagePolicy([
