@@ -213,7 +213,7 @@ it('does not keep the card number or security code in the session after a failed
 
     expect(session()->getOldInput('cc-number'))->toBeNull()
         ->and(session()->getOldInput('cvc'))->toBeNull();
-})->skip('Fixed by the Handler dontFlash change');
+});
 
 it('refuses to add a card when card payments are turned off', function () {
     config(['customer_portal.enable_credit_card_payments' => false]);
