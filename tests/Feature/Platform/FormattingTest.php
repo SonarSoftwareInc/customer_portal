@@ -39,7 +39,12 @@ describe('datetime', function () {
     it('pads the minutes to two digits', function () {
         expect((new FormattingService)->datetime('2026-03-09 14:05:00'))
             ->toBe(trans('months.3', [], 'en').' 9, 2026 14:05');
-    })->skip('Known bug: FormattingService::datetime() prints hour and minute unpadded, so 14:05 is shown as "14:5".');
+    });
+
+    it('leaves the hour unpadded', function () {
+        expect((new FormattingService)->datetime('2026-03-09 09:05:00'))
+            ->toBe(trans('months.3', [], 'en').' 9, 2026 9:05');
+    });
 });
 
 describe('date', function () {
