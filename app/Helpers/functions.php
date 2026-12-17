@@ -75,7 +75,7 @@ function convertExpirationDateToYearAndMonth(string $date): array
     $boom = explode('/', $date);
 
     $month = rtrim($boom[0]);
-    $year = ltrim($boom[1]);
+    $year = ltrim($boom[1] ?? '');
 
     if (strlen($year) == 2) {
         $now = Carbon::now(config('app.timezone'));

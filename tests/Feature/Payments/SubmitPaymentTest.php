@@ -391,7 +391,7 @@ describe('with a new card', function () {
             ->assertRedirect(PAYMENTS_PAGE);
 
         expect(paymentsErrors())->toBe([__('errors.invalidExpirationDate')]);
-    })->skip('Known bug: convertExpirationDateToYearAndMonth() assumes a "/" and the customer is shown a raw PHP error');
+    });
 
     it('does not keep the card number or security code in the session when a payment fails', function () {
         sonar()->failWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, 422, 'Declined');

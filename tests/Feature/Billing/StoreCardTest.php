@@ -162,7 +162,7 @@ it('does not show the customer a PHP warning when the expiry date has no slash',
     billingPostCard(billingCardForm(['expirationDate' => '122099']));
 
     expect(billingFlashedErrors())->not->toBe([])->not->toContain('Undefined array key 1');
-})->skip('Known bug: convertExpirationDateToYearAndMonth() assumes a "/" in the date, so the customer is shown the PHP warning "Undefined array key 1".');
+});
 
 it('rejects a state that does not belong to the country', function () {
     billingPostCard(billingCardForm(['country' => 'US', 'state' => 'ON']))
