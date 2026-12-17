@@ -15,7 +15,7 @@ return [
 
     'accepted' => 'Le :attribute doit être accepté.',
     'active_url' => 'Le :attribute n’est pas une URL valide.',
-    'after' => 'Le :attribute doit être une date postérieure : date.',
+    'after' => 'Le :attribute doit être une date postérieure à :date.',
     'alpha' => 'Le :attribute peut contenir uniquement des lettres.',
     'alpha_dash' => 'Le :attribute peut contenir uniquement des lettres, des chiffres et des tirets.',
     'alpha_num' => 'Le :attribute peut contenir uniquement des lettres et des chiffres.',
@@ -68,7 +68,7 @@ return [
     'required_with_all' => 'Le :attribute le champ est requis :values is present.',
     'required_without' => 'Le :attribute le champ est requis :values is not present.',
     'required_without_all' => 'Le :attribute le champ est requis lorsque aucune des :values sont présents.',
-    'same' => 'Le :attribute et :autres doivent correspondre.',
+    'same' => 'Le :attribute et :other doivent correspondre.',
     'size' => [
         'numeric' => 'Le :attribute doit être :size.',
         'file' => 'Le :attribute doit être :size kilobytes.',

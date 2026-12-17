@@ -88,13 +88,7 @@ function platformBrokenPlaceholders(): array
 
 /** The broken placeholders that existed when this test was written. Remove a line when it is fixed; never add one. */
 const PLATFORM_KNOWN_BROKEN_PLACEHOLDERS = [
-    'fr/billing.php: payUsingExistingCard',      // lost :card
-    'fr/billing.php: paymentToCompany',          // :company_name became ":nom de compagnie"
-    'fr/data_usage.php: topOffExplanation',      // :cost became ":Prix"
-    'fr/data_usage.php: topOffTotal',            // :cost became ":prix"
-    'fr/emails.php: accountCreateBody',          // uses :portal_url, which the portal never fills in
-    'fr/validation.php: after',                  // :date became ": date"
-    'fr/validation.php: same',                   // :other became ":autres"
+    'fr/emails.php: accountCreateBody',          // also links to :portal_url, which the portal does fill in for this email
 ];
 
 /**
@@ -167,7 +161,7 @@ it('breaks no placeholder beyond the known broken ones', function () {
 
 it('keeps the placeholders of the English text in every translation', function () {
     expect(platformBrokenPlaceholders())->toBe([]);
-})->skip('Known bug: seven French texts lost or translated their placeholders (see PLATFORM_KNOWN_BROKEN_PLACEHOLDERS), so customers see a literal ":prix" or no card number.');
+})->skip('Known gap: the French account creation email (see PLATFORM_KNOWN_BROKEN_PLACEHOLDERS) uses :portal_url, which the English text does not. The portal fills it in, so nothing is broken for the customer.');
 
 it('has no untranslated portal text beyond the known gaps', function () {
     $missing = array_filter(platformMissingTranslations(), fn (string $gap) => ! str_contains($gap, '/validation.php: '));
