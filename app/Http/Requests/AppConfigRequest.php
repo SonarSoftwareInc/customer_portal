@@ -42,7 +42,6 @@ class AppConfigRequest extends FormRequest
             'credit_card_payments_enabled' => 'boolean',
             'bank_payments_enabled' => 'boolean',
             'go_cardless_enabled' => 'boolean',
-            'go_cardless_environment' => 'boolean',
             'go_cardless_access_token' => 'required_if:go_cardless_enabled,1',
             'go_cardless_currency_code' => 'required_if:go_cardless_enabled,1',
             'stripe_enabled' => 'boolean',

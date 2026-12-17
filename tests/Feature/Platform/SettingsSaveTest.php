@@ -333,11 +333,15 @@ describe('what is stored', function () {
             ->and(config('customer_portal.currency_symbol'))->toBe('£');
     });
 
-    it('accepts the go_cardless_environment field its validation allows', function () {
+    it('ignores a go_cardless_environment field, which the portal has no setting for', function () {
         $this->withSession(['settings_authenticated' => 1])
-            ->post('/settings', platformSettingsForm(['go_cardless_environment' => '1']))
-            ->assertRedirect('/settings');
-    })->skip('Known bug: go_cardless_environment is validated and filled but system_settings has no such column, so saving it is a 500.');
+            ->post('/settings', platformSettingsForm(['go_cardless_environment' => '1', 'isp_name' => 'Example Fiber Co']))
+            ->assertRedirect('/settings')
+            ->assertSessionHasNoErrors();
+
+        expect(SystemSetting::sole()->isp_name)->toBe('Example Fiber Co')
+            ->and(SystemSetting::sole()->getAttributes())->not->toHaveKey('go_cardless_environment');
+    });
 });
 
 describe('validation', function () {
@@ -384,7 +388,6 @@ describe('validation', function () {
         'credit_card_payments_enabled not a boolean' => ['credit_card_payments_enabled', 'yes'],
         'bank_payments_enabled not a boolean' => ['bank_payments_enabled', 'yes'],
         'go_cardless_enabled not a boolean' => ['go_cardless_enabled', 'yes'],
-        'go_cardless_environment not a boolean' => ['go_cardless_environment', 'live'],
         'GoCardless on without a token' => ['go_cardless_access_token', '', ['go_cardless_enabled' => '1', 'go_cardless_currency_code' => 'EUR']],
         'GoCardless on without a currency' => ['go_cardless_currency_code', '', ['go_cardless_enabled' => '1', 'go_cardless_access_token' => 't']],
         'stripe_enabled not a boolean' => ['stripe_enabled', 'yes'],

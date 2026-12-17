@@ -142,7 +142,6 @@ class AppConfigController extends Controller
                 'credit_card_payments_enabled',
                 'bank_payments_enabled',
                 'go_cardless_enabled',
-                'go_cardless_environment',
                 'go_cardless_access_token',
                 'go_cardless_currency_code',
                 'stripe_enabled',
