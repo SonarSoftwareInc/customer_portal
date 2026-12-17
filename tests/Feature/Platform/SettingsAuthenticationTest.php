@@ -40,9 +40,38 @@ it('only accepts the exact session flag the key form sets', function (mixed $fla
         ->assertDontSee('smtp-secret');
 })->with([
     'true' => [true],
+    'the integer 1 older versions of the portal set' => [1],
     'the string 1' => ['1'],
     'zero' => [0],
     'two' => [2],
+    'the key itself' => ['test-settings-key'],
+    'the fingerprint of another key' => [hash('sha256', 'another-key')],
+    'the fingerprint in upper case' => [strtoupper(hash('sha256', 'test-settings-key'))],
+    'the fingerprint inside an array' => [[hash('sha256', 'test-settings-key')]],
+]);
+
+it('keeps a fingerprint of the key in the session, not the key', function () {
+    systemSetting();
+
+    $this->post('/settings/auth', ['key' => 'test-settings-key'])
+        ->assertSessionHas('settings_authenticated', hash('sha256', 'test-settings-key'));
+
+    expect(json_encode(session()->all()))->not->toContain('test-settings-key');
+});
+
+it('opens nothing for a session when the settings key is empty or missing', function (Closure $arrange) {
+    systemSetting();
+    $session = settingsSession();
+    $arrange();
+
+    $this->withSession($session)->get('/settings')->assertOk()->assertSee('name="key"', false);
+    $this->withSession(['settings_authenticated' => hash('sha256', '')])
+        ->get('/settings')->assertOk()->assertSee('name="key"', false);
+    $this->withSession(['settings_authenticated' => hash('sha256', '')])
+        ->getJson('/settings/subdivisions/US')->assertStatus(422);
+})->with([
+    'an empty key' => [fn () => App\SystemSetting::query()->update(['settings_key' => ''])],
+    'no settings row' => [fn () => App\SystemSetting::query()->delete()],
 ]);
 
 it('opens the settings for the correct key', function () {
@@ -52,7 +81,7 @@ it('opens the settings for the correct key', function () {
         ->post('/settings/auth', ['key' => 'test-settings-key'])
         ->assertRedirect('/settings')
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('settings_authenticated', 1);
+        ->assertSessionHas(settingsSession());
 });
 
 it('gives the visitor a new session ID once the key is accepted', function () {
@@ -63,7 +92,7 @@ it('gives the visitor a new session ID once the key is accepted', function () {
 
     // The browser sends back the session cookie it was given before entering the key.
     $this->withCookie(session()->getName(), $before);
-    $this->post('/settings/auth', ['key' => 'test-settings-key'])->assertSessionHas('settings_authenticated', 1);
+    $this->post('/settings/auth', ['key' => 'test-settings-key'])->assertSessionHas(settingsSession());
 
     expect(session()->getId())->not->toBe($before);
 });
@@ -73,7 +102,7 @@ it('ignores whitespace around a pasted key', function () {
 
     $this->post('/settings/auth', ['key' => "  test-settings-key\n"])
         ->assertRedirect('/settings')
-        ->assertSessionHas('settings_authenticated', 1);
+        ->assertSessionHas(settingsSession());
 });
 
 it('rejects a wrong key', function (string $key) {
@@ -158,7 +187,7 @@ describe('lockout', function () {
 
         $this->post('/settings/auth', ['key' => 'test-settings-key'])
             ->assertRedirect('/settings')
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('refuses even the correct key after eleven wrong guesses', function () {
@@ -192,19 +221,19 @@ describe('lockout', function () {
         $this->travel(2)->seconds();
         $this->post('/settings/auth', ['key' => 'test-settings-key'])
             ->assertRedirect('/settings')
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('starts counting from zero again after a successful login', function () {
         ($this->platformFailedAttempts)(10);
-        $this->post('/settings/auth', ['key' => 'test-settings-key'])->assertSessionHas('settings_authenticated', 1);
+        $this->post('/settings/auth', ['key' => 'test-settings-key'])->assertSessionHas(settingsSession());
         $this->flushSession();
 
         ($this->platformFailedAttempts)(10);
 
         $this->post('/settings/auth', ['key' => 'test-settings-key'])
             ->assertRedirect('/settings')
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('counts wrong guesses per client address', function () {
@@ -213,7 +242,7 @@ describe('lockout', function () {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.8'])
             ->post('/settings/auth', ['key' => 'test-settings-key'])
             ->assertRedirect('/settings')
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('does not count requests that fail validation as wrong guesses', function () {
@@ -222,7 +251,7 @@ describe('lockout', function () {
         }
 
         $this->post('/settings/auth', ['key' => 'test-settings-key'])
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('lets a client reset its own count with X-Forwarded-For while proxies are not restricted', function () {
@@ -233,7 +262,7 @@ describe('lockout', function () {
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
             ->withHeader('X-Forwarded-For', '203.0.113.50')
             ->post('/settings/auth', ['key' => 'test-settings-key'])
-            ->assertSessionHas('settings_authenticated', 1);
+            ->assertSessionHas(settingsSession());
     });
 
     it('keeps a client locked out whatever X-Forwarded-For says once proxies are restricted', function () {

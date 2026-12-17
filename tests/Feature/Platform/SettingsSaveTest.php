@@ -3,6 +3,7 @@
 use App\SystemSetting;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 
 /** A settings form that passes validation, with $overrides merged over it. */
 function platformSettingsForm(array $overrides = []): array
@@ -106,8 +107,29 @@ describe('access control', function () {
     })->with([
         'no session' => [[]],
         'a logged in customer' => [fn () => customerSession()],
-        'a truthy flag that is not the integer 1' => [['settings_authenticated' => true]],
+        'a truthy flag' => [['settings_authenticated' => true]],
+        'the flag older versions of the portal set' => [['settings_authenticated' => 1]],
+        'the fingerprint of a key that is not the current one' => [['settings_authenticated' => hash('sha256', 'old-key')]],
+        'the key itself' => [['settings_authenticated' => 'test-settings-key']],
     ]);
+
+    it('refuses to save from a session that was unlocked before the settings key was replaced', function () {
+        systemSetting(['isp_name' => 'Original ISP']);
+        $session = settingsSession();
+
+        $this->withSession($session)
+            ->post('/settings', platformSettingsForm(['isp_name' => 'Before rotation']))
+            ->assertRedirect();
+        expect(SystemSetting::sole()->isp_name)->toBe('Before rotation');
+
+        Artisan::call('sonar:settingskey');
+
+        $this->withSession($session)
+            ->post('/settings', platformSettingsForm(['isp_name' => 'Attacker ISP']))
+            ->assertStatus(401);
+
+        expect(SystemSetting::sole()->isp_name)->toBe('Before rotation');
+    });
 
     it('does not create the settings row for a visitor without the key', function () {
         $this->post('/settings', platformSettingsForm())->assertStatus(401);
@@ -129,7 +151,7 @@ describe('access control', function () {
     it('cannot be used to change the settings key', function () {
         systemSetting();
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['settings_key' => 'chosen-by-the-form', 'id' => 2]))
             ->assertRedirect('/settings');
 
@@ -171,7 +193,7 @@ describe('what is stored', function () {
             'terms_and_conditions_link' => 'https://example.com/terms',
         ]);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', $form)
             ->assertRedirect('/settings')
             ->assertSessionHasNoErrors();
@@ -192,16 +214,16 @@ describe('what is stored', function () {
             ->and($stored->settings_key)->toBe('test-settings-key');
     });
 
-    it('fails rather than create a settings row that has no settings key', function () {
+    it('refuses to create the settings row when there is no settings key to have unlocked it', function () {
+        $session = settingsSession();
         SystemSetting::query()->delete();
 
-        $this->withSession(['settings_authenticated' => 1])
+        // Only sonar:settingskey creates the first row. Without a row there is
+        // no key, so no session counts as unlocked and the form creates nothing.
+        $this->withSession($session)
             ->post('/settings', platformSettingsForm())
-            ->assertStatus(500);
+            ->assertStatus(401);
 
-        // settings_key is NOT NULL and only sonar:settingskey sets it, so the
-        // form cannot create the first row. In practice the key command always
-        // ran first: without a key nobody gets this far.
         expect(SystemSetting::count())->toBe(0);
     });
 
@@ -213,12 +235,12 @@ describe('what is stored', function () {
             'ticketing_enabled' => ['inbound_email_account_id' => '11', 'ticket_group_id' => '21', 'ticket_priority' => '2'],
         ][$switch] ?? [];
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(array_merge($extra, [$switch => '1'])))
             ->assertRedirect('/settings');
         expect((bool) SystemSetting::first()->$switch)->toBeTrue();
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(array_merge($extra, [$switch => '0'])))
             ->assertRedirect('/settings');
         expect((bool) SystemSetting::first()->$switch)->toBeFalse();
@@ -236,7 +258,7 @@ describe('what is stored', function () {
     ]);
 
     it('stores the payment provider credentials', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([
                 'go_cardless_enabled' => '1',
                 'go_cardless_access_token' => 'gc-token',
@@ -262,7 +284,7 @@ describe('what is stored', function () {
     });
 
     it('stores the ticketing settings', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([
                 'ticketing_enabled' => '1',
                 'inbound_email_account_id' => '11',
@@ -278,7 +300,7 @@ describe('what is stored', function () {
     });
 
     it('stores the login page message as HTML entities', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['login_page_message' => '<p>Bob\'s "outage" & more</p>']))
             ->assertRedirect('/settings');
 
@@ -287,7 +309,7 @@ describe('what is stored', function () {
     });
 
     it('shows the saved login page message as HTML on the login page', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['login_page_message' => '<p><strong>Planned outage</strong> on Friday</p>']));
         $this->flushSession();
 
@@ -297,7 +319,7 @@ describe('what is stored', function () {
     it('clears the login page message when it is left empty', function () {
         systemSetting(['login_page_message' => 'Old message']);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['login_page_message' => '']))
             ->assertRedirect('/settings');
 
@@ -307,7 +329,7 @@ describe('what is stored', function () {
     it('clears an optional link that is left empty', function () {
         systemSetting(['privacy_policy_link' => 'https://example.com/old']);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['privacy_policy_link' => '']))
             ->assertRedirect('/settings');
 
@@ -315,7 +337,7 @@ describe('what is stored', function () {
     });
 
     it('ignores fields that are not settings', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['created_at' => '2001-01-01 00:00:00', 'no_such_column' => 'x']))
             ->assertRedirect('/settings');
 
@@ -323,7 +345,7 @@ describe('what is stored', function () {
     });
 
     it('applies the saved settings to the next request', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['isp_name' => 'Example Fiber Co', 'currency_symbol' => '£']))
             ->assertRedirect('/settings');
 
@@ -334,7 +356,7 @@ describe('what is stored', function () {
     });
 
     it('ignores a go_cardless_environment field, which the portal has no setting for', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm(['go_cardless_environment' => '1', 'isp_name' => 'Example Fiber Co']))
             ->assertRedirect('/settings')
             ->assertSessionHasNoErrors();
@@ -348,7 +370,7 @@ describe('validation', function () {
     beforeEach(fn () => systemSetting(['isp_name' => 'Original ISP']));
 
     it('rejects an invalid value', function (string $field, mixed $value, array $with = []) {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->from('/settings')
             ->post('/settings', platformSettingsForm(array_merge($with, [$field => $value])))
             ->assertRedirect('/settings')
@@ -415,7 +437,7 @@ describe('validation', function () {
     ]);
 
     it('does not require provider credentials while the provider is off', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([
                 'go_cardless_access_token' => '',
                 'stripe_private_api_key' => '',
@@ -428,7 +450,7 @@ describe('validation', function () {
     });
 
     it('accepts the lowest and highest allowed numbers', function (string $field, string $value) {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([$field => $value]))
             ->assertRedirect('/settings')
             ->assertSessionHasNoErrors();
@@ -459,7 +481,7 @@ describe('uploads', function () {
     it('replaces the logo and the cover image', function () {
         $path = platformScratchBasePath();
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([
                 'image' => UploadedFile::fake()->createWithContent('my company logo.jpg', 'new logo'),
                 'cover' => UploadedFile::fake()->createWithContent('cover-photo.jpeg', 'new cover'),
@@ -474,7 +496,7 @@ describe('uploads', function () {
     it('always stores an upload under the fixed image name, never the uploaded one', function () {
         $path = platformScratchBasePath();
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm([
                 'image' => UploadedFile::fake()->createWithContent('shell.php', '<?php echo 1;'),
             ]))
@@ -487,7 +509,7 @@ describe('uploads', function () {
         $path = platformScratchBasePath();
         file_put_contents($path.'/public/assets/img/logo.png', 'current logo');
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->post('/settings', platformSettingsForm())
             ->assertRedirect('/settings');
 
@@ -497,7 +519,7 @@ describe('uploads', function () {
     it('does not store an upload when the form fails validation', function () {
         $path = platformScratchBasePath();
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->from('/settings')
             ->post('/settings', platformSettingsForm([
                 'url' => 'not a url',
@@ -515,7 +537,7 @@ describe('uploads', function () {
         it('extracts only the label files and nothing else from the archive', function () {
             $path = platformScratchBasePath();
 
-            $this->withSession(['settings_authenticated' => 1])
+            $this->withSession(settingsSession())
                 ->post('/settings', platformSettingsForm([
                     'fcclabels' => platformZip([
                         'label_12_34.svg' => '<svg>12-34</svg>',
@@ -543,7 +565,7 @@ describe('uploads', function () {
             $path = platformScratchBasePath();
             file_put_contents($path.'/public/assets/fcclabels/label_1_2.svg', 'old');
 
-            $this->withSession(['settings_authenticated' => 1])
+            $this->withSession(settingsSession())
                 ->post('/settings', platformSettingsForm(['fcclabels' => platformZip(['label_1_2.svg' => 'new'])]))
                 ->assertRedirect('/settings');
 
@@ -555,7 +577,7 @@ describe('uploads', function () {
 
             ob_start();
             try {
-                $response = $this->withSession(['settings_authenticated' => 1])
+                $response = $this->withSession(settingsSession())
                     ->post('/settings', platformSettingsForm([
                         'isp_name' => 'Saved Anyway',
                         'fcclabels' => UploadedFile::fake()->createWithContent('labels.zip', 'this is not a zip file'),

@@ -49,14 +49,38 @@ it('makes the old key useless and the printed key work', function () {
     $this->post('/settings/auth', ['key' => 'old-key'])->assertSessionMissing('settings_authenticated');
     $this->post('/settings/auth', ['key' => $printed])
         ->assertRedirect('/settings')
-        ->assertSessionHas('settings_authenticated', 1);
+        ->assertSessionHas(settingsSession());
 });
 
 it('closes settings sessions that were opened with the old key', function () {
-    systemSetting(['settings_key' => 'old-key']);
-    $this->post('/settings/auth', ['key' => 'old-key'])->assertSessionHas('settings_authenticated', 1);
+    systemSetting(['settings_key' => 'old-key', 'mail_password' => 'smtp-secret']);
+    $this->post('/settings/auth', ['key' => 'old-key'])->assertSessionHas(settingsSession());
+    $session = session()->all();
+    $this->getJson('/settings/subdivisions/US')->assertOk();
 
     Artisan::call('sonar:settingskey');
 
-    $this->getJson('/settings/subdivisions/US')->assertStatus(422);
-})->skip('Known gap: rotating the settings key leaves sessions opened with the old key authenticated.');
+    $this->withSession($session)->getJson('/settings/subdivisions/US')
+        ->assertStatus(422)
+        ->assertExactJson(['error' => trans('errors.invalidSettingsKey')]);
+    $this->withSession($session)->get('/settings')
+        ->assertOk()
+        ->assertSee('name="key"', false)
+        ->assertDontSee('App Configuration')
+        ->assertDontSee('smtp-secret');
+
+    expect(sonar()->requests())->toBe([]);
+});
+
+it('lets the admin back in with the new key after a rotation', function () {
+    systemSetting(['settings_key' => 'old-key']);
+    $old = settingsSession();
+
+    Artisan::call('sonar:settingskey');
+    $printed = str_replace('Settings key is ', '', trim(Artisan::output()));
+
+    $this->post('/settings/auth', ['key' => $printed])->assertSessionHas(settingsSession());
+    $this->getJson('/settings/subdivisions/US')->assertOk();
+
+    expect(settingsSession())->not->toBe($old);
+});

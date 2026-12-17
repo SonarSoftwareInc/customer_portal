@@ -8,7 +8,10 @@
 dataset('platform settings sessions without the key', [
     'no session' => [[]],
     'a logged in customer' => [fn () => customerSession()],
-    'a truthy flag that is not the integer 1' => [['settings_authenticated' => true]],
+    'a truthy flag' => [['settings_authenticated' => true]],
+    'the flag older versions of the portal set' => [['settings_authenticated' => 1]],
+    'the fingerprint of a key that is not the current one' => [['settings_authenticated' => hash('sha256', 'old-key')]],
+    'the key itself' => [['settings_authenticated' => 'test-settings-key']],
 ]);
 
 describe('settings page', function () {
@@ -32,7 +35,7 @@ describe('settings page', function () {
             'customer_service_contact_phone' => '555-0100',
         ]);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertOk()
             ->assertSee('App Configuration')
@@ -46,7 +49,7 @@ describe('settings page', function () {
     it('never prints the settings key', function () {
         systemSetting(['settings_key' => 'a-very-secret-settings-key']);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertOk()
             ->assertDontSee('a-very-secret-settings-key');
@@ -55,7 +58,7 @@ describe('settings page', function () {
     it('offers the inbound email accounts and ticket groups Sonar knows', function () {
         systemSetting(['inbound_email_account_id' => 12, 'ticket_group_id' => 21]);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertOk()
             ->assertSee('<option value="11">Support inbox</option>', false)
@@ -69,7 +72,7 @@ describe('settings page', function () {
     });
 
     it('renders with the defaults before any settings were saved', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertOk()
             ->assertSee('App Configuration')
@@ -80,7 +83,7 @@ describe('settings page', function () {
     it('offers every translated language as the locale', function () {
         systemSetting(['locale' => 'fr']);
 
-        $response = $this->withSession(['settings_authenticated' => 1])->get('/settings')->assertOk();
+        $response = $this->withSession(settingsSession())->get('/settings')->assertOk();
 
         foreach (getAvailableLanguages() as $code => $name) {
             $selected = $code === 'fr' ? ' selected="selected"' : '';
@@ -91,7 +94,7 @@ describe('settings page', function () {
     it('escapes stored values', function () {
         systemSetting(['isp_name' => '"><script>alert(1)</script>']);
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false);
@@ -100,7 +103,7 @@ describe('settings page', function () {
     it('fails with a server error when Sonar cannot list the ticket settings', function () {
         sonar()->failWith('GET', '/system/tickets/inbound_email_accounts', 500, 'Sonar is down');
 
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->get('/settings')
             ->assertStatus(500);
     });
@@ -125,7 +128,7 @@ describe('GET /settings/subdivisions/{country}', function () {
     })->with('platform settings sessions without the key');
 
     it('lists the states of a country by code and name', function () {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->getJson('/settings/subdivisions/US')
             ->assertOk()
             ->assertJsonPath('subdivisions.WI', 'Wisconsin')
@@ -133,7 +136,7 @@ describe('GET /settings/subdivisions/{country}', function () {
     });
 
     it('lists the subdivisions of other countries by name only', function () {
-        $subdivisions = $this->withSession(['settings_authenticated' => 1])
+        $subdivisions = $this->withSession(settingsSession())
             ->getJson('/settings/subdivisions/DE')
             ->assertOk()
             ->json('subdivisions');
@@ -144,7 +147,7 @@ describe('GET /settings/subdivisions/{country}', function () {
     });
 
     it('rejects a country code it does not know', function (string $country) {
-        $this->withSession(['settings_authenticated' => 1])
+        $this->withSession(settingsSession())
             ->getJson('/settings/subdivisions/'.$country)
             ->assertStatus(422)
             ->assertExactJson(['error' => $country.' is not a valid country code.']);
