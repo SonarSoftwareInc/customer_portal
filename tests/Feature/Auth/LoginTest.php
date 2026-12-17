@@ -111,7 +111,7 @@ describe('logging in', function () {
         authAttemptLogin($this)->assertSessionHas('authenticated', true);
 
         expect(session()->getId())->not->toBe($before);
-    })->skip('Known bug: AuthenticationController::authenticate() never regenerates the session ID (session fixation).');
+    });
 
     it('logs in when the form has no language', function () {
         $this->from('/')

@@ -66,6 +66,7 @@ class AuthenticationController extends Controller
                 $request->input('username'),
                 $request->input('password')
             );
+            $request->session()->regenerate();
             $request->session()->put('authenticated', true);
             $request->session()->put('user', $result);
         } catch (AuthenticationException $e) {
