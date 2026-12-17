@@ -7,7 +7,6 @@ use App\Http\Requests\UpdatePasswordRequest;
 use App\PasswordPolicy;
 use App\SystemSetting;
 use App\Services\ContactService;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +31,6 @@ class ProfileController extends Controller
 
     public function show(): Factory|View
     {
-        $user = get_user();
         $contact = $this->getContact();
         //Format the phone numbers into something usable by the form
         $phoneNumbers = [
@@ -49,7 +47,7 @@ class ProfileController extends Controller
         }
         $country = SystemSetting::first()->country;
 
-        return view('pages.profile.show', compact('user', 'contact', 'phoneNumbers', 'country'));
+        return view('pages.profile.show', compact('contact', 'phoneNumbers', 'country'));
     }
 
     /**

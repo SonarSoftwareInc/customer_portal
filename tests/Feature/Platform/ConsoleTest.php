@@ -42,7 +42,6 @@ it('registers the portal commands', function (string $command) {
     'sonar:deleteexpiredtokens',
     'sonar:test:smtp',
     'sonar:test:paypal',
-    'inspire',
 ]);
 
 describe('sonar:test:smtp', function () {
@@ -102,14 +101,5 @@ describe('sonar:test:smtp', function () {
         $this->artisan('sonar:test:smtp', ['email' => 'admin@example.org'])
             ->expectsOutputToContain('Test email failed with the following:')
             ->assertFailed();
-    });
-});
-
-describe('inspire', function () {
-    it('prints a quote', function () {
-        unset($this->app[Illuminate\Console\OutputStyle::class]);
-
-        expect(Artisan::call('inspire'))->toBe(0)
-            ->and(trim(Artisan::output()))->not->toBeEmpty();
     });
 });

@@ -2,7 +2,6 @@
 
 use App\Services\LanguageService;
 use Carbon\Carbon;
-use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
@@ -20,16 +19,6 @@ function get_user()
     }
 
     return Session::get('user');
-}
-
-/**
- * Convert bytes to gigabytes
- *
- * @return string
- */
-function bytes_to_gigabytes($value)
-{
-    return round($value / 1000 ** 3, 2).'GB';
 }
 
 /**

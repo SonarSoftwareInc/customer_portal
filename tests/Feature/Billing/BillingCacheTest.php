@@ -44,13 +44,6 @@ function billingServeSecondAccount(): array
         ->respondWith('GET', billingAccountPath('/transactions/payments', $accountId), [])
         ->respondWith('GET', billingAccountPath('/payment_methods', $accountId), [billingCardMethodPayload(['id' => 8601, 'identifier' => '8888'])])
         ->respondWith('GET', billingAccountPath('/services', $accountId), [])
-        ->respondWith('GET', billingAccountPath('/usage_based_billing_policy_details', $accountId), [
-            'has_policy' => false,
-            'policy_cap_in_gigabytes' => 0,
-            'rollover_available_in_bytes' => 0,
-            'purchased_top_off_total_in_bytes' => 0,
-            'allow_user_to_purchase_capacity' => false,
-        ])
         ->respondWith('GET', billingAccountPath('/data_usage_histories', $accountId), []);
 
     return customerSession([
@@ -73,12 +66,11 @@ it('asks Sonar for the billing data once and reuses it on the next visit', funct
     expect(billingCachedFetchCounts())->toBe([1, 1, 1, 1, 1, 1]);
 });
 
-it('reuses the usage policy and usage history as well', function () {
+it('reuses the usage history as well', function () {
     $this->withSession(customerSession())->get('/portal/billing')->assertOk();
     $this->withSession(customerSession())->get('/portal/billing')->assertOk();
 
-    expect(billingFetchCount('/usage_based_billing_policy_details'))->toBe(1)
-        ->and(billingFetchCount('/data_usage_histories'))->toBe(1);
+    expect(billingFetchCount('/data_usage_histories'))->toBe(1);
 });
 
 it('reuses the billing details and payment methods across the billing pages', function () {
