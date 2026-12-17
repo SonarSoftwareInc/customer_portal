@@ -91,33 +91,52 @@ const PLATFORM_KNOWN_BROKEN_PLACEHOLDERS = [
     'fr/emails.php: accountCreateBody',          // also links to :portal_url, which the portal does fill in for this email
 ];
 
+/** The four files Laravel and the form validation read by convention, so no portal code names their keys. */
+const PLATFORM_FRAMEWORK_TRANSLATION_FILES = ['auth.php', 'pagination.php', 'passwords.php', 'validation.php'];
+
 /**
- * The gaps that existed when this test was written. Remove a line when the
- * translation is added; never add one.
+ * Keys the portal builds while it runs, so no source file spells them out.
+ * Everything under one of these prefixes counts as used:
+ *
+ *  - languages.          getAvailableLanguages() appends the name of each directory under lang/
+ *  - months.             FormattingService appends the month number of a date
+ *  - transaction_types.  the billing page appends the type of each transaction
+ *
+ * Add a prefix here only together with the code that builds the key.
  */
-const PLATFORM_KNOWN_MISSING_TRANSLATIONS = [
-    'es/billing.php: fccBroadbandFacts',
-    'es/billing.php: routingNumberCanada--placeholder',
-    'fr/auth.php: password',
-    'fr/billing.php: fccBroadbandFacts',
-    'fr/errors.php: passwordIsTooWeak',
-    'fr/errors.php: ticketNotFound',
-    'fr/errors.php: invalidRedirectFlowID',
-    'fr/errors.php: noKeyFound',
-    'fr/errors.php: invalidSettingsKey',
-    'fr/headers.php: autopay',
-    'fr/profile.php: name--placeholder',
-    'fr/profile.php: emailAddress--placeholder',
-    'fr/profile.php: homePhone--placeholder',
-    'fr/profile.php: mobilePhone--placeholder',
-    'fr/profile.php: workPhone--placeholder',
-    'fr/profile.php: fax--placeholder',
-    'fr/tickets.php: tips',
-    'fr/tickets.php: whenCreatingTicket',
-    'fr/tickets.php: beAsDetailed',
-    'fr/tickets.php: includeRelevantInfo',
-    'fr/tickets.php: neverAskForCredit',
-];
+const PLATFORM_DYNAMIC_TRANSLATION_PREFIXES = ['languages.', 'months.', 'transaction_types.'];
+
+/**
+ * Every translation key the portal's own code asks for by name, as
+ * "file.key". A key counts when it is the first argument of trans(),
+ * utrans(), __(), @lang(), trans_choice(), Lang::get() or the browser's
+ * Lang.get(), also when that argument is a choice between two keys
+ * ($condition ? 'a.b' : 'c.d'). Tests do not count as usage.
+ *
+ * @return list<string>
+ */
+function platformTranslationKeysInCode(): array
+{
+    $root = dirname(__DIR__, 3);
+    $key = '[\'"`]([a-z_]+\.[A-Za-z0-9_.\-]+)[\'"`]';
+    $call = '(?:utrans|trans_choice|trans|__|@lang|Lang::get|Lang\.get)\s*\(\s*';
+
+    $keys = [];
+    foreach (['app', 'resources/views', 'routes', 'config', 'public/assets/js'] as $directory) {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$root/$directory", FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (! preg_match('/\.(php|js)$/', $file->getFilename()) || str_ends_with($file->getFilename(), '.min.js')) {
+                continue;
+            }
+            $code = file_get_contents($file->getPathname());
+            preg_match_all("/$call$key/", $code, $plain);
+            preg_match_all("/$call\\$\w+\s*\?\s*$key\s*:\s*$key/", $code, $choice);
+            $keys = array_merge($keys, $plain[1], $choice[1], $choice[2]);
+        }
+    }
+
+    return array_values(array_unique($keys));
+}
 
 it('translates the portal into Spanish and French', function () {
     expect(platformTranslatedLanguages())->toBe(['es', 'fr']);
@@ -163,19 +182,9 @@ it('keeps the placeholders of the English text in every translation', function (
     expect(platformBrokenPlaceholders())->toBe([]);
 })->skip('Known gap: the French account creation email (see PLATFORM_KNOWN_BROKEN_PLACEHOLDERS) uses :portal_url, which the English text does not. The portal fills it in, so nothing is broken for the customer.');
 
-it('has no untranslated portal text beyond the known gaps', function () {
-    $missing = array_filter(platformMissingTranslations(), fn (string $gap) => ! str_contains($gap, '/validation.php: '));
-
-    expect(array_values(array_diff($missing, PLATFORM_KNOWN_MISSING_TRANSLATIONS)))->toBe([]);
-});
-
-it('does not list a gap as known after it was translated', function () {
-    expect(array_values(array_diff(PLATFORM_KNOWN_MISSING_TRANSLATIONS, platformMissingTranslations())))->toBe([]);
-});
-
 it('has every English text in every language', function () {
     expect(platformMissingTranslations())->toBe([]);
-})->skip('Known gap: 21 portal texts (see PLATFORM_KNOWN_MISSING_TRANSLATIONS) and 61 of Laravel\'s validation messages in lang/fr/validation.php have no translation and fall back to English.');
+});
 
 it('has no text in a translation that English lacks', function () {
     $extra = [];
@@ -188,4 +197,34 @@ it('has no text in a translation that English lacks', function () {
     }
 
     expect($extra)->toBe([]);
-})->skip('Known gap: lang/fr/billing.php has routingNumberCanada where English and Spanish use routingNumberCanada--placeholder.');
+});
+
+it('has an English text for every key the code asks for', function () {
+    $missing = [];
+    foreach (platformTranslationKeysInCode() as $key) {
+        [$file, $line] = explode('.', $key, 2);
+        if (! in_array("$file.php", platformTranslationFiles('en')) || ! array_key_exists($line, platformTranslations('en', "$file.php"))) {
+            $missing[] = $key;
+        }
+    }
+
+    expect(platformTranslationKeysInCode())->not->toBeEmpty()
+        ->and($missing)->toBe([]);
+});
+
+it('keeps no portal text that no code asks for', function () {
+    $used = array_flip(platformTranslationKeysInCode());
+
+    $unused = [];
+    foreach (array_diff(platformTranslationFiles('en'), PLATFORM_FRAMEWORK_TRANSLATION_FILES) as $file) {
+        foreach (array_keys(platformTranslations('en', $file)) as $line) {
+            $key = basename($file, '.php').".$line";
+            $dynamic = array_filter(PLATFORM_DYNAMIC_TRANSLATION_PREFIXES, fn (string $prefix) => str_starts_with($key, $prefix));
+            if (! isset($used[$key]) && ! $dynamic) {
+                $unused[] = $key;
+            }
+        }
+    }
+
+    expect($unused)->toBe([]);
+});
