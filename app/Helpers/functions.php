@@ -23,16 +23,6 @@ function get_user()
 }
 
 /**
- * Convert bytes to gigabytes
- *
- * @return string
- */
-function bytes_to_gigabytes($value)
-{
-    return round($value / 1000 ** 3, 2).'GB';
-}
-
-/**
  * Get the configured languages on the system
  *
  * @param  string  $language
