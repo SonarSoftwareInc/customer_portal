@@ -509,6 +509,9 @@ describe('uploads', function () {
     });
 
     describe('FCC label archive', function () {
+        // A beforeEach of the enclosing describe does not run for a nested one.
+        beforeEach(fn () => systemSetting());
+
         it('extracts only the label files and nothing else from the archive', function () {
             $path = platformScratchBasePath();
 

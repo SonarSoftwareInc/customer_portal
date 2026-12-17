@@ -125,6 +125,7 @@ describe('downloading a signed agreement', function () {
         // Contract 8500 belongs to account 1002. Sonar scopes the lookup to the
         // account in the URL, so the portal must always put its own customer there.
         sonar()->respondWith('GET', '/accounts/1002/contracts/8500/base64', ['base64' => base64_encode('%PDF secret')]);
+        sonar()->failWith('GET', ACCOUNT_CONTRACTS_PATH.'/8500/base64', 404, 'Contract not found.');
 
         $response = $this->withSession(customerSession())->get('/portal/agreements/8500');
 
@@ -134,6 +135,8 @@ describe('downloading a signed agreement', function () {
     });
 
     it('answers "not found" for an agreement that cannot be downloaded', function (string $id) {
+        sonar()->failWith('GET', ACCOUNT_CONTRACTS_PATH.'/8500/base64', 404, 'Contract not found.');
+
         $this->withSession(customerSession())
             ->get('/portal/agreements/'.$id)
             ->assertNotFound();

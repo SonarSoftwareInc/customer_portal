@@ -4,8 +4,8 @@
 FROM php:8.3-cli
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libgmp-dev \
- && docker-php-ext-install bcmath gmp \
+ && apt-get install -y --no-install-recommends libgmp-dev libzip-dev \
+ && docker-php-ext-install bcmath gmp zip \
  && pecl install pcov \
  && docker-php-ext-enable pcov \
  && rm -rf /var/lib/apt/lists/* /tmp/pear
