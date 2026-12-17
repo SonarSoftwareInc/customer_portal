@@ -123,11 +123,11 @@ class PayPalController extends Controller
             return view('pages.paypal.error', compact('error'));
         }
 
-        $payment = Payment::get($request->input('paymentId'), $this->apiContext);
-        $execution = new PaymentExecution();
-        $execution->setPayerId($request->input('PayerID'));
-
         try {
+            $payment = Payment::get($request->input('paymentId'), $this->apiContext);
+            $execution = new PaymentExecution();
+            $execution->setPayerId($request->input('PayerID'));
+
             $payment->execute($execution, $this->apiContext);
             $payment = Payment::get($request->input('paymentId'), $this->apiContext);
         } catch (Exception $e) {
