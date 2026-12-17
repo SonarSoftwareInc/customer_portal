@@ -32,6 +32,8 @@ return [
     'tokenMismatch' => 'Looks like you may have been idle too long. Please try again.',
     'failedToPostReply' => 'Failed to post reply. Please try again later.',
     'paymentMethodNotFound' => 'That payment method could not be found. Perhaps it was already deleted.',
+    'failedToDeletePaymentMethod' => 'Failed to delete the payment method. Please try again later.',
+    'failedToToggleAutoPay' => 'Failed to change the auto pay setting. Please try again later.',
     'failedToCreateCard' => 'Failed to add card. Please check the number and expiration date and try again.',
     'paypalFailed' => 'Failed to make payment via PayPal. Please try another method.',
     'missingPaypalInformation' => 'Some information was missing from PayPal, and this payment has not been applied. Please contact us for assistance.',

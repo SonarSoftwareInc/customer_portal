@@ -292,7 +292,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.creditCardDeleted'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToDeletePaymentMethod'));
                 }
             }
         }
@@ -326,7 +328,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.autoPayEnabled'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToToggleAutoPay'));
                 }
             }
         }

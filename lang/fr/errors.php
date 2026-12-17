@@ -31,6 +31,8 @@ return [
     'tokenMismatch' => 'Période d’inactivité trop longue. Veuillez réessayer.',
     'failedToPostReply' => 'Impossible d’afficher la réponse. Veuillez réessayer plus tard.',
     'paymentMethodNotFound' => 'Cette méthode de paiement est introuvable. Elle a peut-être déjà été supprimée.',
+    'failedToDeletePaymentMethod' => 'Impossible de supprimer la méthode de paiement. Veuillez réessayer plus tard.',
+    'failedToToggleAutoPay' => 'Impossible de modifier le paiement automatique. Veuillez réessayer plus tard.',
     'failedToCreateCard' => 'Impossible d’ajouter la carte. Veuillez vérifier le numéro et la date d’expiration puis réessayez.',
     'paypalFailed' => 'Impossible d’effectuer le paiement à l’aide de PayPal. Veuillez essayer une autre méthode.',
     'missingPaypalInformation' => 'Il manquait des renseignements relatifs à PayPal et ce paiement n’a pas été appliqué. Veuillez nous contacter pour obtenir de l’aide.',
