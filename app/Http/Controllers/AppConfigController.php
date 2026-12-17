@@ -8,8 +8,11 @@ use App\SystemSetting;
 use App\Traits\Throttles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use SonarSoftware\CustomerPortalFramework\Helpers\HttpHelper;
+use Throwable;
 use ZipArchive;
 
 class AppConfigController extends Controller
@@ -43,15 +46,28 @@ class AppConfigController extends Controller
     {
         if ($request->session()->get('settings_authenticated') === 1) {
             $httpHelper = new HttpHelper();
-            $inboundEmailAccountResult = $httpHelper->get('/system/tickets/inbound_email_accounts');
-            $inboundEmailAccounts = [];
-            foreach ($inboundEmailAccountResult as $inboundEmailAccountDatum) {
-                $inboundEmailAccounts[$inboundEmailAccountDatum->id] = $inboundEmailAccountDatum->name;
-            }
-            $ticketGroupResult = $httpHelper->getAll('/system/tickets/ticket_groups');
-            $ticketGroups = [];
-            foreach ($ticketGroupResult as $ticketGroupDatum) {
-                $ticketGroups[$ticketGroupDatum->id] = $ticketGroupDatum->name;
+            try {
+                $inboundEmailAccountResult = $httpHelper->get('/system/tickets/inbound_email_accounts');
+                $inboundEmailAccounts = [];
+                foreach ($inboundEmailAccountResult as $inboundEmailAccountDatum) {
+                    $inboundEmailAccounts[$inboundEmailAccountDatum->id] = $inboundEmailAccountDatum->name;
+                }
+                $ticketGroupResult = $httpHelper->getAll('/system/tickets/ticket_groups');
+                $ticketGroups = [];
+                foreach ($ticketGroupResult as $ticketGroupDatum) {
+                    $ticketGroups[$ticketGroupDatum->id] = $ticketGroupDatum->name;
+                }
+            } catch (Throwable $e) {
+                // Throwable, because the framework can raise a PHP error when Sonar is unreachable or the response is
+                // not Sonar's. Only an ApiException has a message written for people.
+                Log::error($e);
+                $errors = [trans('errors.settingsSonarRequestFailed')];
+                if ($e instanceof ApiException && $e->getMessage() !== '') {
+                    $errors[] = $e->getMessage();
+                }
+
+                // Not a redirect: the session is still unlocked, so /settings would lead straight back here.
+                return view('pages.config.auth')->withErrors($errors);
             }
 
             $systemSetting = SystemSetting::firstOrNew([
