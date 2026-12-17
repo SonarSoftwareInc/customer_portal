@@ -41,9 +41,9 @@ passed_to_php=(APP_ENV APP_DEBUG APP_KEY APP_URL DATABASE_URL SONAR_URL API_USER
     PHP_CLI_SERVER_WORKERS REDIS_HOST REDIS_PORT)
 
 if [ "${E2E_PHP_DOCKER:-0}" = "1" ]; then
-    image=customer-portal-e2e-php
+    image=customer-portal-tests
     container="customer-portal-e2e-$port"
-    docker build --quiet --tag "$image" "$root/e2e/docker" >/dev/null
+    docker build --quiet --tag "$image" "$root/tests/docker" >/dev/null
     docker rm --force "$container" >/dev/null 2>&1 || true
 
     env_flags=()

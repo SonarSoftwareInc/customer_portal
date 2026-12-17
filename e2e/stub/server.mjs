@@ -10,7 +10,8 @@
  *   GET  /__stub/health     liveness check
  *   GET  /__stub/requests   every API request received since the last reset
  *   POST /__stub/override   { method, path, status?, body? } - answer that
- *                           endpoint with this response until the next reset
+ *                           endpoint with this response until the next reset;
+ *                           a status of 400 or more makes it an API error
  *   POST /__stub/reset      forget recorded requests and overrides
  *
  * A request for an endpoint that is not listed in `routes` gets a 404 and is
@@ -119,11 +120,16 @@ function handleApi(method, path, url, body, request, response) {
         return sendError(response, 401, 'The fake Sonar API did not receive the expected API credentials.')
     }
 
+    const page = Number(url.searchParams.get('page') ?? 1)
+
     const override = overrides.find((entry) => sameEndpoint(entry, method, path))
     if (override) {
-        return override.status >= 400
-            ? sendError(response, override.status, override.body ?? 'Error forced by a test.')
-            : send(response, override.status, { data: override.body })
+        if (override.status >= 400) {
+            return sendError(response, override.status, override.body ?? 'Error forced by a test.')
+        }
+        // A list is one page long, like the lists in `routes`.
+        const data = Array.isArray(override.body) && page > 1 ? [] : override.body
+        return send(response, override.status, { data })
     }
 
     const route = routes.find(([routeMethod, routePath]) => routeMethod === method && routePath === path)
@@ -133,7 +139,6 @@ function handleApi(method, path, url, body, request, response) {
     }
 
     try {
-        const page = Number(url.searchParams.get('page') ?? 1)
         return send(response, 200, { data: route[2]({ body, page }) })
     } catch (error) {
         if (error instanceof ApiError) {

@@ -2,6 +2,7 @@
 
 use App\SystemSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SonarApi;
 use Tests\TestCase;
 
 /*
@@ -10,12 +11,14 @@ use Tests\TestCase;
 |--------------------------------------------------------------------------
 |
 | Feature tests boot Laravel and get a freshly migrated in-memory SQLite
-| database. Unit tests are plain PHPUnit test cases with no framework: if a
+| database and a fake Sonar API in its default state (which needs Node). Unit tests are plain PHPUnit test cases with no framework: if a
 | test needs config(), the container or the database, it is a Feature test.
 |
 */
 
-uses(TestCase::class, RefreshDatabase::class)->in('Feature');
+uses(TestCase::class, RefreshDatabase::class)
+    ->beforeEach(fn () => SonarApi::instance()->reset())
+    ->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
@@ -25,8 +28,49 @@ uses(TestCase::class, RefreshDatabase::class)->in('Feature');
 
 /**
  * Create the single system_settings row the portal reads its configuration from.
+ *
+ * The portal copies this row into config() while it boots, which in a test is
+ * before the row exists. Call refreshApplicationConfig() afterwards, or set
+ * config() directly, when the code under test reads config('customer_portal.*').
  */
 function systemSetting(array $attributes = []): SystemSetting
 {
-    return SystemSetting::create(array_merge(['id' => 1, 'settings_key' => 'test-settings-key'], $attributes));
+    return SystemSetting::updateOrCreate(
+        ['id' => 1],
+        array_merge(['settings_key' => 'test-settings-key'], $attributes)
+    );
+}
+
+/**
+ * Copy the system_settings row into config() again, as the portal does on boot.
+ */
+function refreshApplicationConfig(): void
+{
+    (new App\Providers\AppServiceProvider(app()))->boot();
+}
+
+/**
+ * The fake Sonar API. See Tests\Support\SonarApi.
+ */
+function sonar(): SonarApi
+{
+    return SonarApi::instance();
+}
+
+/**
+ * The session of a logged in customer: what the portal stores after a
+ * successful login. Use as $this->withSession(customerSession())->get(...).
+ */
+function customerSession(array $user = []): array
+{
+    return [
+        'authenticated' => true,
+        'user' => (object) array_merge([
+            'account_id' => SonarApi::ACCOUNT_ID,
+            'contact_id' => SonarApi::CONTACT_ID,
+            'username' => SonarApi::USERNAME,
+            'contact_name' => 'Ada Example',
+            'email_address' => 'ada@example.com',
+        ], $user),
+    ];
 }

@@ -28,8 +28,8 @@
     <env name="QUEUE_CONNECTION" value="sync" force="true"/>
     <env name="SESSION_DRIVER" value="array" force="true"/>
     <!-- The database is an in-memory SQLite one; see tests/CreatesApplication.php. -->
-    <!-- Nothing listens here, so a test can never reach a real Sonar instance. -->
-    <env name="SONAR_URL" value="http://127.0.0.1:9" force="true"/>
+    <!-- The fake Sonar API (tests/Support/SonarApi.php), never a real Sonar instance. -->
+    <env name="SONAR_URL" value="http://127.0.0.1:8767" force="true"/>
     <env name="API_USERNAME" value="test" force="true"/>
     <env name="API_PASSWORD" value="test" force="true"/>
   </php>
