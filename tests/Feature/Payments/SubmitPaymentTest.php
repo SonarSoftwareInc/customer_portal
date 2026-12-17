@@ -105,6 +105,17 @@ describe('with a saved payment method', function () {
         'surrounded by spaces' => ['  54.99 ', '54.99'],
     ]);
 
+    it('ignores a security code left in the hidden new card fields', function () {
+        sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
+
+        $this->withSession(customerSession())
+            ->post(PAYMENTS_PAGE, ['payment_method' => '6001_credit_card', 'amount' => '54.99', 'cvc' => '12'])
+            ->assertRedirect(paymentsBillingPage())
+            ->assertSessionHas('success');
+
+        expect(sonar()->requestsTo('POST', PAYMENTS_SONAR_PAYMENT))->toHaveCount(1);
+    });
+
     it('passes the payment tracker id of the form on to Sonar so a double submit can be recognised', function () {
         sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
         $form = ['payment_method' => '6001_credit_card', 'amount' => '54.99', 'payment_tracker_id' => 'tracker-abc'];
@@ -299,7 +310,7 @@ describe('with a new card', function () {
         expect(paymentsErrors())->toHaveCount(1)
             ->and(paymentsErrors()[0])->toContain('The card was declined')
             ->and(paymentsErrors()[0])->not->toContain('{error}');
-    })->skip('Known bug: errors.paymentFailed uses {error} instead of :error, so the customer reads a literal "{error}"');
+    });
 
     it('reports a failure when Sonar declines the one-time charge', function (array $result) {
         sonar()->respondWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, $result);
@@ -373,7 +384,7 @@ describe('with a new card', function () {
     })->with([
         'too short' => ['12'],
         'not digits' => ['abc'],
-    ])->skip('Known bug: the framework package zero-pads the CVC before validating it, so any value passes');
+    ]);
 
     it('says the card has expired when the expiry date is in the past', function () {
         $this->withSession(customerSession())
@@ -382,7 +393,7 @@ describe('with a new card', function () {
             ->assertRedirect(PAYMENTS_PAGE);
 
         expect(paymentsErrors())->toBe([__('errors.invalidExpirationDate')]);
-    })->skip('Known bug: BillingController negates the array validDate() returns, so its own expiry check never fires');
+    });
 
     it('says the expiry date is invalid when it has no month/year separator', function () {
         $this->withSession(customerSession())
@@ -391,7 +402,7 @@ describe('with a new card', function () {
             ->assertRedirect(PAYMENTS_PAGE);
 
         expect(paymentsErrors())->toBe([__('errors.invalidExpirationDate')]);
-    })->skip('Known bug: convertExpirationDateToYearAndMonth() assumes a "/" and the customer is shown a raw PHP error');
+    });
 
     it('does not keep the card number or security code in the session when a payment fails', function () {
         sonar()->failWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, 422, 'Declined');
@@ -403,7 +414,7 @@ describe('with a new card', function () {
 
         expect(session()->getOldInput('cc-number'))->toBeNull()
             ->and(session()->getOldInput('cvc'))->toBeNull();
-    })->skip('Known bug: withInput() flashes the full card number and CVC to the session store');
+    });
 
     it('refuses a new card when card payments are disabled', function () {
         config(['customer_portal.enable_credit_card_payments' => 0]);

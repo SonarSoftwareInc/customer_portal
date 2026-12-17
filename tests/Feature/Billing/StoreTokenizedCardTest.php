@@ -111,7 +111,7 @@ it('tells the customer their card has expired', function () {
     billingPostTokenizedCard(billingTokenizedCardForm(['expirationDate' => '01/2020']));
 
     expect(billingFlashedErrors())->toBe(['That credit card has expired.']);
-})->skip('Known bug: BillingController::createTokenizedCreditCardObjectFromRequest negates the array CreditCardValidator::validDate() returns, so its own check never fires and the customer gets the framework\'s untranslated "Expiration date is invalid." instead of errors.invalidExpirationDate.');
+});
 
 it('rejects a state that does not belong to the country', function () {
     billingPostTokenizedCard(billingTokenizedCardForm(['country' => 'CA', 'state' => 'WI']))

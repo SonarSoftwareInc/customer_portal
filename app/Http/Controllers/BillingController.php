@@ -239,7 +239,7 @@ class BillingController extends Controller
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
-                    return redirect()->back()->withErrors($e->getMessage())->withInput();
+                    return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
                 }
                 break;
             case 'paypal':
@@ -261,7 +261,7 @@ class BillingController extends Controller
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
-                    return redirect()->back()->withErrors($e->getMessage())->withInput();
+                    return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
                 }
                 break;
         }
@@ -272,7 +272,7 @@ class BillingController extends Controller
                 ->action([BillingController::class, 'index'])
                 ->with('success', utrans('billing.paymentWasSuccessful'));
         } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailed', ['error' => $result->message], $request))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.paymentFailed', ['error' => $result->message], $request))->withInput($request->except(['cc-number', 'cvc']));
         }
     }
 
@@ -292,7 +292,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.creditCardDeleted'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToDeletePaymentMethod'));
                 }
             }
         }
@@ -326,7 +328,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.autoPayEnabled'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToToggleAutoPay'));
                 }
             }
         }
@@ -432,7 +436,7 @@ class BillingController extends Controller
         try {
             $card = $this->createCreditCardObjectFromRequest($request);
         } catch (Exception $e) {
-            return redirect()->back()->withErrors($e->getMessage())->withInput();
+            return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
         }
 
         try {
@@ -442,7 +446,7 @@ class BillingController extends Controller
                 (bool)$request->input('auto')
             );
         } catch (Exception $e) {
-            return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput($request->except(['cc-number', 'cvc']));
         }
 
         unset($card);
@@ -823,7 +827,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
+        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
             throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
         }
 
@@ -850,7 +854,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
+        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
             throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
         }
 

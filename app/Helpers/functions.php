@@ -27,7 +27,7 @@ function get_user()
  */
 function bytes_to_gigabytes($value)
 {
-    return round($value / 1000 ** 4, 2).'GB';
+    return round($value / 1000 ** 3, 2).'GB';
 }
 
 /**
@@ -75,7 +75,7 @@ function convertExpirationDateToYearAndMonth(string $date): array
     $boom = explode('/', $date);
 
     $month = rtrim($boom[0]);
-    $year = ltrim($boom[1]);
+    $year = ltrim($boom[1] ?? '');
 
     if (strlen($year) == 2) {
         $now = Carbon::now(config('app.timezone'));

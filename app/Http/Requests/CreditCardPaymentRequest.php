@@ -20,6 +20,9 @@ class CreditCardPaymentRequest extends FormRequest
      */
     public function rules(): array
     {
+        //The card fields are still posted, hidden, when the customer pays with something other than a new card
+        $payingWithNewCard = in_array($this->input('payment_method'), [null, 'new_card'], true);
+
         return [
             'cc-number' => 'required_if:payment_method,new_card', //this can contain spaces
             'name' => 'required_if:payment_method,new_card',
@@ -31,7 +34,7 @@ class CreditCardPaymentRequest extends FormRequest
             'city' => 'required_if:payment_method,new_card',
             'state' => 'required_if:payment_method,new_card',
             'zip' => 'required_if:payment_method,new_card',
-            'cvc' => 'required_if:payment_method,new_card',
+            'cvc' => 'required_if:payment_method,new_card'.($payingWithNewCard ? '|nullable|digits_between:3,4' : ''),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\CreationToken;
 use App\GoCardlessToken;
 use App\PasswordReset;
+use App\PaypalTemporaryToken;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
@@ -43,6 +44,7 @@ class DeleteExpiredTokens extends Command
         CreationToken::where('updated_at', '<=', $deleteTokensOlderThan)->delete();
         PasswordReset::where('updated_at', '<=', $deleteTokensOlderThan)->delete();
         GoCardlessToken::where('updated_at', '<=', $deleteTokensOlderThan)->delete();
+        PaypalTemporaryToken::where('updated_at', '<=', $deleteTokensOlderThan)->delete();
         $this->info('Tokens deleted.');
     }
 }

@@ -374,7 +374,7 @@ describe('completing a payment', function () {
             ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-unknown', 'PayerID' => 'PAYER-456']))
             ->assertOk()
             ->assertSee(__('errors.paypalGenericError'));
-    })->skip('Known bug: the first Payment::get() in completePayment is outside the try block, so the customer gets a 500');
+    });
 
     it('redirects a guest to the login page and leaves the token alone', function () {
         paymentsPayPalToken();

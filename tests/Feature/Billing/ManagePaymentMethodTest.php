@@ -202,14 +202,15 @@ describe('toggling autopay', function () {
     });
 });
 
-it('tells the customer the change failed, not that the payment method is missing, when Sonar fails', function (string $method) {
+it('tells the customer the change failed, not that the payment method is missing, when Sonar fails', function (string $method, string $message) {
     sonar()
         ->failWith('DELETE', billingAccountPath('/payment_methods/6001'), 500, 'Sonar is down.')
         ->failWith('PATCH', billingAccountPath('/payment_methods/6001/toggle_auto'), 500, 'Sonar is down.');
 
     $method === 'delete' ? billingDeleteMethod(6001) : billingToggleAutoPay(6001);
 
-    expect(billingFlashedErrors())
-        ->not->toBe(['That payment method could not be found. Perhaps it was already deleted.']);
-})->with(['delete', 'toggle autopay'])
-    ->skip('Known bug: deletePaymentMethod() and toggleAutoPay() swallow the Sonar error in an empty catch and fall through to errors.paymentMethodNotFound.');
+    expect(billingFlashedErrors())->toBe([$message]);
+})->with([
+    'delete' => ['delete', 'Failed to delete the payment method. Please try again later.'],
+    'toggle autopay' => ['toggle autopay', 'Failed to change the auto pay setting. Please try again later.'],
+]);

@@ -29,7 +29,7 @@ class CreateCreditCardRequest extends FormRequest
             'state' => 'string',
             'zip' => 'required|string',
             'auto' => 'boolean',
-            'cvc' => 'required|numeric',
+            'cvc' => 'required|numeric|digits_between:3,4',
         ];
     }
 }

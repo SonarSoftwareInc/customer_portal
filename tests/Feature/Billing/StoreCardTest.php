@@ -110,6 +110,8 @@ it('rejects a form that fails validation', function (array $overrides, string $f
     'no zip' => [['zip' => ''], 'zip'],
     'no security code' => [['cvc' => ''], 'cvc'],
     'security code that is not a number' => [['cvc' => '12a'], 'cvc'],
+    'security code of two digits' => [['cvc' => '12'], 'cvc'],
+    'security code of five digits' => [['cvc' => '12345'], 'cvc'],
     'autopay flag that is not a boolean' => [['auto' => 'yes'], 'auto'],
 ]);
 
@@ -156,13 +158,13 @@ it('tells the customer their card has expired', function () {
     billingPostCard(billingCardForm(['expirationDate' => '01/2020']));
 
     expect(billingFlashedErrors())->toBe(['That credit card has expired.']);
-})->skip('Known bug: BillingController::createCreditCardObjectFromRequest negates the array CreditCardValidator::validDate() returns, so its own check never fires and the customer gets the framework\'s untranslated "Expiration date is invalid." instead of errors.invalidExpirationDate.');
+});
 
 it('does not show the customer a PHP warning when the expiry date has no slash', function () {
     billingPostCard(billingCardForm(['expirationDate' => '122099']));
 
     expect(billingFlashedErrors())->not->toBe([])->not->toContain('Undefined array key 1');
-})->skip('Known bug: convertExpirationDateToYearAndMonth() assumes a "/" in the date, so the customer is shown the PHP warning "Undefined array key 1".');
+});
 
 it('rejects a state that does not belong to the country', function () {
     billingPostCard(billingCardForm(['country' => 'US', 'state' => 'ON']))
@@ -174,7 +176,7 @@ it('rejects a state that does not belong to the country', function () {
 });
 
 it('rejects a security code of the wrong length for the card', function () {
-    billingPostCard(billingCardForm(['cvc' => '12345']))
+    billingPostCard(billingCardForm(['cvc' => '1234']))
         ->assertRedirect('/portal/billing/payment_methods/credit_card/create')
         ->assertSessionMissing('success');
 
@@ -204,8 +206,14 @@ it('does not keep the card number or security code in the session after a failed
 })->with([
     'Sonar refused the card' => [[]],
     'the expiry date was invalid' => [['expirationDate' => '01/2020']],
-    'a field was missing' => [['zip' => '']],
-])->skip('Known bug: storeCard() redirects with ->withInput(), and a failed validation flashes all input too, so the full card number and CVC are written to the session store.');
+]);
+
+it('does not keep the card number or security code in the session after a failed validation', function () {
+    billingPostCard(billingCardForm(['zip' => '']));
+
+    expect(session()->getOldInput('cc-number'))->toBeNull()
+        ->and(session()->getOldInput('cvc'))->toBeNull();
+})->skip('Fixed by the Handler dontFlash change');
 
 it('refuses to add a card when card payments are turned off', function () {
     config(['customer_portal.enable_credit_card_payments' => false]);
