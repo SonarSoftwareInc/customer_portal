@@ -118,7 +118,7 @@ describe('logging in', function () {
             ->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
             ->assertRedirect(authBillingUrl())
             ->assertSessionHas('authenticated', true);
-    })->skip('Known bug: language is optional in AuthenticationRequest but username_languages.language is NOT NULL, so the login ends in a 500.');
+    });
 });
 
 describe('remembering the language of a username', function () {

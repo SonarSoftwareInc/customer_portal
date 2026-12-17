@@ -79,9 +79,11 @@ class AuthenticationController extends Controller
 
         $this->resetThrottleValue('login', $this->generateLoginThrottleHash($request));
 
-        $usernameLanguage = UsernameLanguage::firstOrNew(['username' => $request->input('username')]);
-        $usernameLanguage->language = $request->input('language');
-        $usernameLanguage->save();
+        if ($request->filled('language')) {
+            $usernameLanguage = UsernameLanguage::firstOrNew(['username' => $request->input('username')]);
+            $usernameLanguage->language = $request->input('language');
+            $usernameLanguage->save();
+        }
 
         return redirect()->action([\App\Http\Controllers\BillingController::class, 'index']);
     }
