@@ -3,7 +3,6 @@
 namespace App\Billing;
 
 use App\GoCardlessToken;
-use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;

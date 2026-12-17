@@ -2,7 +2,6 @@
 
 use App\Services\LanguageService;
 use Carbon\Carbon;
-use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
