@@ -31,7 +31,6 @@ class ProfileController extends Controller
 
     public function show(): Factory|View
     {
-        $user = get_user();
         $contact = $this->getContact();
         //Format the phone numbers into something usable by the form
         $phoneNumbers = [
@@ -48,7 +47,7 @@ class ProfileController extends Controller
         }
         $country = SystemSetting::first()->country;
 
-        return view('pages.profile.show', compact('user', 'contact', 'phoneNumbers', 'country'));
+        return view('pages.profile.show', compact('contact', 'phoneNumbers', 'country'));
     }
 
     /**

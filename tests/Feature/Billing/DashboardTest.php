@@ -42,8 +42,7 @@ describe('balances', function () {
         billingDashboard()
             ->assertOk()
             ->assertSee('$89.50')
-            ->assertViewHas('values', fn (array $values) => $values['balance_minus_funds'] === '89.50'
-                && $values['available_funds'] === 30.5);
+            ->assertViewHas('values', fn (array $values) => $values['balance_minus_funds'] === '89.50');
     });
 
     it('shows the next bill date and amount', function () {

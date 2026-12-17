@@ -71,8 +71,6 @@ class BillingController extends Controller
             'amount_due' => $billingDetails->balance_due,
             'next_bill_date' => $billingDetails->next_bill_date,
             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
-            'total_balance' => $billingDetails->total_balance,
-            'available_funds' => $billingDetails->available_funds,
             'balance_minus_funds' => bcsub($billingDetails->total_balance, $billingDetails->available_funds, 2),
             'currentUsage' => $currentUsage,
             'account_id' => get_user()->account_id,
@@ -168,8 +166,6 @@ class BillingController extends Controller
                     'secret',
                     'key',
                     'additionalPaymentInformation',
-                    'invoices',
-                    'enabledPrimaryCreditCardProcessor',
                     'dateToday'
                 )
             );
@@ -340,7 +336,6 @@ class BillingController extends Controller
     {
         $billingDetails = $this->getAccountBillingDetails();
         $systemSettings = SystemSetting::first();
-        $date = Carbon::now(config('app.timezone'))->format('Y-m-d');
 
         switch ($type) {
             case 'credit_card':
@@ -353,7 +348,6 @@ class BillingController extends Controller
                         'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                         'next_bill_date' => $billingDetails->next_bill_date,
                         'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                        'date' => $date,
                     ]);
                 } else {
                     return view(
@@ -362,7 +356,6 @@ class BillingController extends Controller
                             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                             'next_bill_date' => $billingDetails->next_bill_date,
                             'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                            'date' => $date,
                         ]
                     );
                 }
@@ -379,7 +372,6 @@ class BillingController extends Controller
                             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                             'next_bill_date' => $billingDetails->next_bill_date,
                             'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                            'date' => $date,
                         ]
                     );
                 }
