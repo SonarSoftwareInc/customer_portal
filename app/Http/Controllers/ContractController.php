@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 
 class ContractController extends Controller
 {
@@ -26,7 +27,15 @@ class ContractController extends Controller
 
     public function downloadContractPdf($id): Response
     {
-        $base64 = $this->apiController->getSignedContractAsBase64(get_user()->account_id, $id);
+        if (! ctype_digit((string) $id)) {
+            abort(404);
+        }
+
+        try {
+            $base64 = $this->apiController->getSignedContractAsBase64(get_user()->account_id, (int) $id);
+        } catch (ApiException $e) {
+            abort(404);
+        }
 
         return response()->make(base64_decode($base64), 200, [
             'Content-Type' => 'application/pdf',

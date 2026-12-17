@@ -140,7 +140,7 @@ describe('downloading a signed agreement', function () {
     })->with([
         'one Sonar does not have on this account' => ['8500'],
         'an id that is not a number' => ['abc'],
-    ])->skip('Known bug: ContractController::downloadContractPdf catches nothing, so an unknown or non-numeric contract id is a 500 instead of a 404.');
+    ]);
 });
 
 describe('when agreements are switched off', function () {
