@@ -3,11 +3,22 @@
  * are read by stub/server.mjs and scripts/start-portal.sh, which Playwright
  * starts with the values below.
  */
+import { fileURLToPath } from 'node:url'
+
 const portalPort = process.env.E2E_PORTAL_PORT ?? '8765'
 const stubPort = process.env.E2E_STUB_PORT ?? '8766'
 
 export const PORTAL_URL = `http://127.0.0.1:${portalPort}`
 export const STUB_URL = `http://127.0.0.1:${stubPort}`
+
+/** Where scripts/start-portal.sh keeps the throwaway database and what the portal prints. */
+const runtimeDir = fileURLToPath(new URL('../.runtime/', import.meta.url))
+
+/** The portal's output: the request log, application errors, and every email it "sends". */
+export const PORTAL_LOG = `${runtimeDir}portal.log`
+
+/** The key that unlocks /settings, written by scripts/start-portal.sh on every start. */
+export const SETTINGS_KEY_FILE = `${runtimeDir}settings-key`
 
 /** Credentials the portal uses to call the (fake) Sonar API. */
 export const API_USERNAME = 'e2e-api-user'

@@ -16,6 +16,10 @@
  *
  * A request for an endpoint that is not listed in `routes` gets a 404 and is
  * reported on stderr, so a page that starts calling something new fails loudly.
+ *
+ * The API keeps no state: creating, changing or deleting something answers as
+ * Sonar would, and the lists it serves stay the same. To show the result of a
+ * change, a test overrides the list.
  */
 import http from 'node:http'
 import * as fixtures from './fixtures.mjs'
@@ -36,7 +40,10 @@ class ApiError extends Error {
     }
 }
 
-/** [method, path, handler]. A handler returns the `data` of the response. */
+/**
+ * [method, path, handler]. The path is the exact path, or a RegExp for paths
+ * that carry an id. A handler returns the `data` of the response.
+ */
 const routes = [
     ['POST', '/customer_portal/auth', ({ body }) => {
         if (body?.username === fixtures.customer.username && body?.password === fixtures.customer.password) {
@@ -56,7 +63,54 @@ const routes = [
     ['GET', `${account}/services`, list(fixtures.services)],
     ['GET', `${account}/usage_based_billing_policy_details`, () => fixtures.usagePolicy],
     ['GET', `${account}/data_usage_histories`, list(fixtures.dataUsageHistories)],
+
+    // Registration and password reset
+    ['POST', '/customer_portal/email_lookup', ({ body }) => {
+        const email = String(body?.email_address ?? '').toLowerCase()
+        if (email === fixtures.registrant.email_address) {
+            return fixtures.registrant
+        }
+        if (email === fixtures.existingLogin.email_address) {
+            if (body?.check_if_available) {
+                throw new ApiError(422, 'That email address already has a login.')
+            }
+            return fixtures.existingLogin
+        }
+        throw new ApiError(404, 'No contact with that email address was found.')
+    }],
+    ['GET', `${account}/contacts/${fixtures.REGISTRANT_CONTACT_ID}`, () => fixtures.registrantContact],
+    ['PATCH', `${account}/contacts/${fixtures.CONTACT_ID}`, () => fixtures.contact],
+    ['PATCH', `${account}/contacts/${fixtures.REGISTRANT_CONTACT_ID}`, () => fixtures.registrantContact],
+
+    // Invoices, payment methods and payments
+    ['GET', new RegExp(`^${account}/invoices/\\d+/pdf$`), () => ({ base64: fixtures.pdfBase64 })],
+    ['GET', `/accounts/credit_card_processors/${fixtures.ACCOUNT_ID}/enabled`, () => fixtures.creditCardProcessors],
+    ['POST', `${account}/payment_methods`, () => fixtures.createdPaymentMethod],
+    ['DELETE', new RegExp(`^${account}/payment_methods/\\d+$`), () => ({ success: true })],
+    ['PATCH', new RegExp(`^${account}/payment_methods/\\d+/toggle_auto$`), ({ body }) => ({ auto: Boolean(body?.auto) })],
+    ['POST', `${account}/transactions/payments`, () => fixtures.successfulPayment],
+    ['POST', `${account}/transactions/one_time_credit_card_payment`, () => fixtures.successfulPayment],
+
+    // Tickets
+    ['GET', `${account}/tickets`, list(fixtures.tickets)],
+    ['POST', '/tickets', () => fixtures.createdTicket],
+    ['PATCH', /^\/tickets\/\d+$/, () => ({ success: true })],
+    ['GET', /^\/tickets\/\d+\/ticket_replies$/, list(fixtures.ticketReplies)],
+    ['POST', /^\/tickets\/\d+\/ticket_replies$/, () => fixtures.createdTicketReply],
+
+    // Data usage and agreements
+    ['POST', `${account}/top_off`, () => fixtures.purchasedTopOff],
+    ['GET', `${account}/contracts`, list(fixtures.contracts)],
+    ['GET', new RegExp(`^${account}/contracts/\\d+/base64$`), () => ({ base64: fixtures.pdfBase64 })],
+
+    // The settings page
+    ['GET', '/system/tickets/inbound_email_accounts', list(fixtures.inboundEmailAccounts)],
+    ['GET', '/system/tickets/ticket_groups', list(fixtures.ticketGroups)],
+    ['GET', /^\/system\/services\/\d+$/, () => fixtures.serviceDefinition],
 ]
+
+/** A route's path is either the exact path or a pattern for paths that carry an id. */
+const routeMatches = (routePath, path) => (routePath instanceof RegExp ? routePath.test(path) : routePath === path)
 
 let requests = []
 let overrides = []
@@ -132,7 +186,7 @@ function handleApi(method, path, url, body, request, response) {
         return send(response, override.status, { data })
     }
 
-    const route = routes.find(([routeMethod, routePath]) => routeMethod === method && routePath === path)
+    const route = routes.find(([routeMethod, routePath]) => routeMethod === method && routeMatches(routePath, path))
     if (!route) {
         console.error(`[fake Sonar API] UNHANDLED ${method} ${path} - add it to e2e/stub/server.mjs`)
         return sendError(response, 404, `The fake Sonar API has no route for ${method} ${path}.`)
