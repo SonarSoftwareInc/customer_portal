@@ -16,4 +16,9 @@ return [
     'waitingIspResponse' => 'En attente de la réponse de :companyName réponse',
     'closed' => 'Billet fermé',
     'replyPosted' => 'Réponse envoyée avec succès.',
+    'tips' => 'Conseils',
+    'whenCreatingTicket' => 'Lorsque vous créez un nouveau billet, veuillez :',
+    'beAsDetailed' => 'Donner le plus de détails possible',
+    'includeRelevantInfo' => 'Inclure tout renseignement pertinent',
+    'neverAskForCredit' => 'Vous rappeler que nous ne vous demanderons jamais votre mot de passe ni les renseignements de votre carte de crédit',
 ];

@@ -18,6 +18,7 @@ return [
     'dataUsage' => 'Données utilisées',
     'currentUsage' => 'Utilisation actuelle',
     'currentDataUsage' => 'Utilisation actuelle de données',
+    'autopay' => 'Paiement automatique',
     'allPaid' => 'Tout payé!',
     'dashboard' => 'Tableau de bord',
     'summary' => 'Sommaire',

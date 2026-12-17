@@ -16,6 +16,7 @@ return [
     'downloadInvoice' => 'PDF',
     'transactionType' => 'Type',
     'dueDate' => 'Date limite',
+    'fccBroadbandFacts' => 'Renseignements de la FCC sur le service à large bande',
     'creditCardNumber' => 'Numéro de la carte de crédit',
     'creditCardNumber--placeholder' => '1234 5678 9012 3456',
     'nameOnCard' => 'Nom sur la carte',
