@@ -166,3 +166,10 @@ npm test
 ```
 
 If your PHP is missing an extension, `E2E_PHP_DOCKER=1 npm test` runs the portal's PHP in a Docker container instead. `npm run test:ui` opens Playwright's interactive runner, and `npm run report` shows the report of the last run. When a page calls a Sonar API endpoint the fake API does not know yet, add the endpoint to `e2e/stub/server.mjs` and its data to `e2e/stub/fixtures.mjs`.
+
+A few things worth knowing about the end-to-end suite:
+
+- The registration tests need working DNS, because the portal checks that an email address's domain can receive mail. Without it they are skipped, not failed.
+- Emails are written to `e2e/.runtime/portal.log` instead of being sent; the tests read one-time links from there.
+- The settings page is unlocked with the key the start script writes to `e2e/.runtime/settings-key`.
+- `e2e/support/known-problems.ts` lists the browser errors the smoke tests tolerate, each with a skipped test describing the fix. Remove the entry when the problem is fixed.
