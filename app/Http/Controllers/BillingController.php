@@ -823,7 +823,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
+        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
             throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
         }
 
@@ -850,7 +850,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
+        if (CreditCardValidator::validDate($year, $month)['valid'] !== true) {
             throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
         }
 

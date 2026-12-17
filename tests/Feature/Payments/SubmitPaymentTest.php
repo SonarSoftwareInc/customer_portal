@@ -382,7 +382,7 @@ describe('with a new card', function () {
             ->assertRedirect(PAYMENTS_PAGE);
 
         expect(paymentsErrors())->toBe([__('errors.invalidExpirationDate')]);
-    })->skip('Known bug: BillingController negates the array validDate() returns, so its own expiry check never fires');
+    });
 
     it('says the expiry date is invalid when it has no month/year separator', function () {
         $this->withSession(customerSession())

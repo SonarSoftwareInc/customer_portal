@@ -156,7 +156,7 @@ it('tells the customer their card has expired', function () {
     billingPostCard(billingCardForm(['expirationDate' => '01/2020']));
 
     expect(billingFlashedErrors())->toBe(['That credit card has expired.']);
-})->skip('Known bug: BillingController::createCreditCardObjectFromRequest negates the array CreditCardValidator::validDate() returns, so its own check never fires and the customer gets the framework\'s untranslated "Expiration date is invalid." instead of errors.invalidExpirationDate.');
+});
 
 it('does not show the customer a PHP warning when the expiry date has no slash', function () {
     billingPostCard(billingCardForm(['expirationDate' => '122099']));
