@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'registrationDescription' => 'Let\'s look up your email address and find your account. Please enter the email address you receive your bill at below.',
     'email' => 'Email Address',
     'back' => 'Go back to the login page',
     'creationDescription' => 'Let\'s get your account created! Enter your email address for verification, and then pick a username and password for your account and we\'ll make sure it\'s available.',

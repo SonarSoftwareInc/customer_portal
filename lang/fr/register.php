@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'registrationDescription' => 'Laissez-nous rechercher votre adresse de courriel et trouver votre compte. Veuillez entrer l’adresse de courriel à laquelle vous recevez votre facture.',
     'email' => 'Adresse de courriel',
     'back' => 'Revenir à la page de connexion',
     'creationDescription' => 'Créons votre compte! Entrez votre adresse de courrielaux fins de vérification puis choisissez un nom d’utilisateur et mot de passe pour votre compte et nous vérifierons s’il est disponible.',
