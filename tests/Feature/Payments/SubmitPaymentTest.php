@@ -299,7 +299,7 @@ describe('with a new card', function () {
         expect(paymentsErrors())->toHaveCount(1)
             ->and(paymentsErrors()[0])->toContain('The card was declined')
             ->and(paymentsErrors()[0])->not->toContain('{error}');
-    })->skip('Known bug: errors.paymentFailed uses {error} instead of :error, so the customer reads a literal "{error}"');
+    });
 
     it('reports a failure when Sonar declines the one-time charge', function (array $result) {
         sonar()->respondWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, $result);
