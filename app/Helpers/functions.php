@@ -27,7 +27,7 @@ function get_user()
  */
 function bytes_to_gigabytes($value)
 {
-    return round($value / 1000 ** 4, 2).'GB';
+    return round($value / 1000 ** 3, 2).'GB';
 }
 
 /**
