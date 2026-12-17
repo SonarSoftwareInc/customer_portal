@@ -124,7 +124,7 @@ describe('choosing a new password', function () {
         authChoosePassword($this, $reset->token, ['email' => 'ada@example.com'])->assertRedirect('/');
 
         expect(authPasswordUpdateCount())->toBe(1);
-    })->skip('Known bug: updateContactWithNewPassword() compares the email case-sensitively, unlike account creation, and stores it as Sonar spells it.');
+    })->skip('Fixed by PR #243: updateContactWithNewPassword() compares the email case-sensitively, unlike account creation, and stores it as Sonar spells it.');
 });
 
 describe('when the password cannot be reset', function () {
@@ -196,7 +196,7 @@ describe('when the password cannot be reset', function () {
         authChoosePassword($this, $reset->token, ['password' => 'password1', 'password_confirmation' => 'password1'])
             ->assertSessionMissing('_old_input.password')
             ->assertSessionMissing('_old_input.password_confirmation');
-    })->skip('Known bug: updateContactWithNewPassword() redirects with withInput(), which flashes the plain-text password to the session.');
+    });
 
     it('says the account could not be found when Sonar no longer has the contact', function () {
         sonar()->failWith('GET', authContactPath(), 404, 'Contact not found.');

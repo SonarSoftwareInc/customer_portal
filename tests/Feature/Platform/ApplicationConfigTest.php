@@ -121,7 +121,7 @@ it('keeps English as the locale while no locale is stored', function () {
     refreshApplicationConfig();
 
     expect(config('app.locale'))->toBe('en');
-})->skip('Known bug: AppServiceProvider sets app.locale to null when the settings row has no locale (every new portal until the settings are saved).');
+});
 
 it('boots with the configuration from the files when the settings table does not exist yet', function () {
     Schema::drop('system_settings');

@@ -29,6 +29,7 @@ class AppConfigController extends Controller
 
         if ($systemSetting->settings_key && hash_equals($systemSetting->settings_key, $request->input('key'))) {
             $this->resetThrottleValue('settings', $request->getClientIp());
+            $request->session()->regenerate();
             $request->session()->put('settings_authenticated', 1);
 
             return redirect()->action([AppConfigController::class, 'show']);
@@ -142,7 +143,6 @@ class AppConfigController extends Controller
                 'credit_card_payments_enabled',
                 'bank_payments_enabled',
                 'go_cardless_enabled',
-                'go_cardless_environment',
                 'go_cardless_access_token',
                 'go_cardless_currency_code',
                 'stripe_enabled',

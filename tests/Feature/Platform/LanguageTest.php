@@ -73,7 +73,7 @@ describe('POST /language', function () {
         $cookie = $this->postJson('/language', ['language' => 'es'])->getCookie('language', false);
 
         expect($cookie->getExpiresTime() - time())->toBeGreaterThan(364 * 86400)->toBeLessThan(367 * 86400);
-    })->skip('Known bug: the cookie lifetime of 31536000 (a year in seconds) is passed as minutes, so it expires in about 60 years.');
+    });
 });
 
 describe('language of a page', function () {

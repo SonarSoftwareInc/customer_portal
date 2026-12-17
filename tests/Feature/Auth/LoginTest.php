@@ -111,14 +111,14 @@ describe('logging in', function () {
         authAttemptLogin($this)->assertSessionHas('authenticated', true);
 
         expect(session()->getId())->not->toBe($before);
-    })->skip('Known bug: AuthenticationController::authenticate() never regenerates the session ID (session fixation).');
+    });
 
     it('logs in when the form has no language', function () {
         $this->from('/')
             ->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
             ->assertRedirect(authBillingUrl())
             ->assertSessionHas('authenticated', true);
-    })->skip('Known bug: language is optional in AuthenticationRequest but username_languages.language is NOT NULL, so the login ends in a 500.');
+    });
 });
 
 describe('remembering the language of a username', function () {

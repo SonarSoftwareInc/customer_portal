@@ -71,7 +71,8 @@ describe('sonar:test:smtp', function () {
     it('refuses an address that is not an email address', function (string $address) {
         $this->artisan('sonar:test:smtp', ['email' => $address])
             ->expectsOutput($address.' is not a valid email address.')
-            ->doesntExpectOutputToContain('sent.');
+            ->doesntExpectOutputToContain('sent.')
+            ->assertFailed();
 
         expect(platformSentMail())->toBeEmpty();
     })->with(['not-an-address', 'admin@', '@example.org', 'admin @example.org']);
@@ -93,14 +94,15 @@ describe('sonar:test:smtp', function () {
         config(['mail.default' => 'a-mailer-that-does-not-exist']);
 
         $this->artisan('sonar:test:smtp', ['email' => 'admin@example.org'])->assertFailed();
-    })->skip('Known bug: sonar:test:smtp exits 0 when sending fails or the address is invalid, so scripts cannot detect the failure.');
+    });
 
     it('reports a missing sender address instead of crashing', function () {
         config(['customer_portal.from_address' => null, 'customer_portal.from_name' => null]);
 
         $this->artisan('sonar:test:smtp', ['email' => 'admin@example.org'])
-            ->expectsOutputToContain('Test email failed with the following:');
-    })->skip('Known bug: with no "mail from" address saved, sonar:test:smtp dies with a TypeError because it only catches Exception.');
+            ->expectsOutputToContain('Test email failed with the following:')
+            ->assertFailed();
+    });
 });
 
 describe('inspire', function () {

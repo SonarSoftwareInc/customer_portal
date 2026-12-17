@@ -44,11 +44,12 @@ class SystemSetting extends Model
     ];
 
     protected $casts = [
+        'mail_encryption' => 'boolean',
         'show_detailed_transactions' => 'boolean',
-        'enable_bank_payments' => 'boolean',
-        'enable_credit_card_payments' => 'boolean',
+        'bank_payments_enabled' => 'boolean',
+        'credit_card_payments_enabled' => 'boolean',
         'paypal_enabled' => 'boolean',
-        'enable_gocardless' => 'boolean',
+        'go_cardless_enabled' => 'boolean',
         'ticketing_enabled' => 'boolean',
         'data_usage_enabled' => 'boolean',
         'contracts_enabled' => 'boolean',

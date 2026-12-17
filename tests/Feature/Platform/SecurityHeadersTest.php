@@ -33,7 +33,7 @@ it('sends a Strict-Transport-Security header', function (string $method, string 
 
 it('sends a Strict-Transport-Security header browsers can act on', function () {
     expect($this->get('/')->headers->get('Strict-Transport-Security'))->toMatch('/^max-age=\d+(\s*;.*)?$/');
-})->skip('Known bug: the header value is the bare word "max-age" with no number of seconds, which browsers ignore.');
+})->skip('Fixed by PR #244: the header value is the bare word "max-age" with no number of seconds, which browsers ignore.');
 
 describe('Content-Security-Policy', function () {
     it('is sent with every portal page', function (string $uri, array $session) {

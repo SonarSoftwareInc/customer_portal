@@ -209,6 +209,18 @@ describe('when the account cannot be created', function () {
             ->and(CreationToken::count())->toBe(1);
     });
 
+    it('accepts any password on a portal whose settings were never saved', function () {
+        App\SystemSetting::query()->delete();
+        sonar()->respondWith('PATCH', authContactPath(), ['id' => SonarApi::CONTACT_ID]);
+        $token = authCreationToken();
+
+        authCreateAccount($this, $token->token, ['password' => 'password1', 'password_confirmation' => 'password1'])
+            ->assertRedirect('/')
+            ->assertSessionHasNoErrors();
+
+        expect(authContactUpdateCount())->toBe(1);
+    });
+
     it('accepts a strong password when the portal requires the highest strength', function () {
         authPortalSettings(['password_strength_required' => 5]);
         sonar()->respondWith('PATCH', authContactPath(), ['id' => SonarApi::CONTACT_ID]);
@@ -237,7 +249,7 @@ describe('when the account cannot be created', function () {
         authCreateAccount($this, $token->token)
             ->assertSessionMissing('_old_input.password')
             ->assertSessionMissing('_old_input.password_confirmation');
-    })->skip('Known bug: createAccount() redirects with withInput(), which flashes the plain-text password to the session.');
+    });
 });
 
 describe('account creation throttling', function () {

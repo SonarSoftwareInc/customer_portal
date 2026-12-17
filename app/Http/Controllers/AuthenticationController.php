@@ -66,6 +66,7 @@ class AuthenticationController extends Controller
                 $request->input('username'),
                 $request->input('password')
             );
+            $request->session()->regenerate();
             $request->session()->put('authenticated', true);
             $request->session()->put('user', $result);
         } catch (AuthenticationException $e) {
@@ -78,9 +79,11 @@ class AuthenticationController extends Controller
 
         $this->resetThrottleValue('login', $this->generateLoginThrottleHash($request));
 
-        $usernameLanguage = UsernameLanguage::firstOrNew(['username' => $request->input('username')]);
-        $usernameLanguage->language = $request->input('language');
-        $usernameLanguage->save();
+        if ($request->filled('language')) {
+            $usernameLanguage = UsernameLanguage::firstOrNew(['username' => $request->input('username')]);
+            $usernameLanguage->language = $request->input('language');
+            $usernameLanguage->save();
+        }
 
         return redirect()->action([\App\Http\Controllers\BillingController::class, 'index']);
     }
@@ -210,11 +213,11 @@ class AuthenticationController extends Controller
         if (strtolower(trim($creationToken->email)) != strtolower(trim($request->input('email')))) {
             $this->incrementThrottleValue('create_account', $throttleKey);
 
-            return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request))->withInput($request->except(['password', 'password_confirmation']));
         }
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('password'))) {
-            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput();
+            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput($request->except(['password', 'password_confirmation']));
         }
 
         $accountAuthenticationController = new AccountAuthenticationController();
@@ -226,7 +229,7 @@ class AuthenticationController extends Controller
                 $request->input('password')
             );
         } catch (Exception $e) {
-            return redirect()->back()->withErrors($e->getMessage())->withInput();
+            return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['password', 'password_confirmation']));
         }
 
         $creationToken->delete();
@@ -255,12 +258,13 @@ class AuthenticationController extends Controller
             return redirect()->back()->withErrors(utrans('errors.tooManyPasswordResetRequests', [], $request));
         }
 
+        // Every request counts, not only failed lookups, so nobody can be flooded with reset emails.
+        $this->incrementThrottleValue('password_reset', hash('sha256', $request->getClientIp()));
+
         $accountAuthenticationController = new AccountAuthenticationController();
         try {
             $result = $accountAuthenticationController->lookupEmail($request->input('email'), false);
         } catch (Exception $e) {
-            $this->incrementThrottleValue('password_reset', hash('sha256', $request->getClientIp()));
-
             return redirect()->back()->withErrors(utrans('errors.resetLookupFailed', [], $request));
         }
 
@@ -362,7 +366,7 @@ class AuthenticationController extends Controller
         }
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('password'))) {
-            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput();
+            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput($request->except(['password', 'password_confirmation']));
         }
 
         $contactController = new ContactController();
