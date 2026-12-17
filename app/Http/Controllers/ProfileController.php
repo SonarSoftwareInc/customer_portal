@@ -120,7 +120,7 @@ class ProfileController extends Controller
         }
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('new_password'))) {
-            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput();
+            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"));
         }
 
         $contact = $this->getContact();

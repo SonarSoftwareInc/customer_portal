@@ -120,7 +120,7 @@ it('never flashes passwords back to the form', function () {
         ->assertRedirect('/portal/profile');
 
     expect(session()->getOldInput())->not->toHaveKeys(['current_password', 'new_password', 'new_password_confirmation']);
-})->skip('Known bug: ProfileController::updatePassword calls withInput() on the too-weak redirect, which stores all three passwords in the session.');
+});
 
 it('reports the reason when Sonar refuses the new password', function () {
     sonar()->failWith('PATCH', ACCOUNT_PASSWORD_CONTACT_PATH, 422, 'The password must be at least 8 characters.');
