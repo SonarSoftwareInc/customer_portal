@@ -126,7 +126,7 @@ describe('the usage page', function () {
         sonar()->respondWith('GET', ACCOUNT_USAGE_HISTORY_PATH, []);
 
         $this->withSession(customerSession())->get('/portal/data_usage')->assertOk();
-    })->skip('Known bug: DataUsageController::index reads $currentUsage[\'billable\'] when there is a cap but no usage history, giving a 500.');
+    });
 
     it('offers to buy more data only when the policy allows it', function (bool $allowed) {
         sonar()->respondWith('GET', ACCOUNT_USAGE_POLICY_PATH, accountUsagePolicy([
