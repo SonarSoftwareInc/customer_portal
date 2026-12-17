@@ -72,15 +72,4 @@ it('reads the remaining on/off settings back as booleans too', function (string 
     'credit_card_payments_enabled',
     'go_cardless_enabled',
     'mail_encryption',
-])->skip('Known bug: SystemSetting::$casts names enable_bank_payments, enable_credit_card_payments and enable_gocardless, which are not columns, and mail_encryption is not cast at all, so these come back as "0"/"1" or 0/1.');
-
-it('still reads the uncast on/off settings back as something falsy when off', function (string $setting) {
-    systemSetting([$setting => 0]);
-
-    expect((bool) SystemSetting::first()->$setting)->toBeFalse();
-})->with([
-    'bank_payments_enabled',
-    'credit_card_payments_enabled',
-    'go_cardless_enabled',
-    'mail_encryption',
 ]);
