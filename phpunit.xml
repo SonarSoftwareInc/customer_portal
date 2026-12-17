@@ -2,6 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="./vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
+         cacheDirectory=".phpunit.cache"
          colors="true"
 >
   <testsuites>
@@ -12,20 +13,24 @@
       <directory suffix="Test.php">./tests/Feature</directory>
     </testsuite>
   </testsuites>
-  <coverage>
+  <source>
     <include>
       <directory suffix=".php">./app</directory>
     </include>
-  </coverage>
+  </source>
   <php>
-    <env name="APP_ENV" value="testing"/>
+    <env name="APP_ENV" value="testing" force="true"/>
+    <!-- Throwaway key used only by the test suite. Never use it for a real install. -->
+    <env name="APP_KEY" value="base64:q6BuSPIsnMOKCaMj9KU3YMA0Ig7B+zBHJ1IA5Cc3poM=" force="true"/>
     <env name="BCRYPT_ROUNDS" value="4"/>
-    <env name="CACHE_DRIVER" value="array"/>
-    <!-- <env name="DB_CONNECTION" value="sqlite"/> -->
-    <!-- <env name="DB_DATABASE" value=":memory:"/> -->
-    <env name="MAIL_MAILER" value="array"/>
-    <env name="QUEUE_CONNECTION" value="sync"/>
-    <env name="SESSION_DRIVER" value="array"/>
-    <env name="TELESCOPE_ENABLED" value="false"/>
+    <env name="CACHE_DRIVER" value="array" force="true"/>
+    <env name="MAIL_MAILER" value="array" force="true"/>
+    <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+    <env name="SESSION_DRIVER" value="array" force="true"/>
+    <!-- The database is an in-memory SQLite one; see tests/CreatesApplication.php. -->
+    <!-- Nothing listens here, so a test can never reach a real Sonar instance. -->
+    <env name="SONAR_URL" value="http://127.0.0.1:9" force="true"/>
+    <env name="API_USERNAME" value="test" force="true"/>
+    <env name="API_PASSWORD" value="test" force="true"/>
   </php>
 </phpunit>

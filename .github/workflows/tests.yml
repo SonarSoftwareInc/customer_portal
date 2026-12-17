@@ -1,0 +1,125 @@
+name: tests
+
+# Runs on pull requests that are ready for review (drafts are skipped until they
+# are marked ready), on every push to master, and on demand. It needs no
+# secrets, so it runs the same way for pull requests from forks.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PHP_VERSION: '8.3'
+  PHP_EXTENSIONS: bcmath, curl, dom, gmp, mbstring, pdo_sqlite, zip
+
+jobs:
+  pest:
+    name: PHP tests (Pest)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install PHP.
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Install backend dependencies.
+        uses: ramsey/composer-install@v4
+
+      - name: Run Pest.
+        run: vendor/bin/pest
+
+  e2e:
+    name: End-to-end tests (Playwright)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out code.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install PHP.
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      # Without dev packages, like the production image.
+      - name: Install backend dependencies.
+        uses: ramsey/composer-install@v4
+        with:
+          composer-options: --no-dev
+
+      - name: Install Node.
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright.
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Check types.
+        working-directory: e2e
+        run: npm run typecheck
+
+      # Playwright starts the fake Sonar API and the portal itself.
+      - name: Run Playwright.
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload the report and logs.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/reports/
+            e2e/.runtime/portal.log
+          include-hidden-files: true
+          retention-days: 7
+
+  # One check that says whether everything above passed. It is the check to
+  # require in branch protection, and the one CircleCI waits for before it
+  # builds the image from master (see .circleci/config.yml).
+  tests-passed:
+    name: Tests passed
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: [pest, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the test jobs.
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              exit 1
+            fi
+          done

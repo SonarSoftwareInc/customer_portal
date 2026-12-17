@@ -5,10 +5,12 @@
 .git
 .gitattributes
 .github/
+.phpunit.cache
 .gitignore
 bootstrap/cache/**
 data
 docker-compose.yml
+e2e
 Dockerfile
 install.sh
 node_modules
