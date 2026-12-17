@@ -48,6 +48,11 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        'new_password',
+        'new_password_confirmation',
+        'cc-number',
+        'cvc',
+        'account_number',
     ];
 
     /**

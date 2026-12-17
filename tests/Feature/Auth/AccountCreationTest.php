@@ -237,7 +237,7 @@ describe('when the account cannot be created', function () {
         authCreateAccount($this, $token->token)
             ->assertSessionMissing('_old_input.password')
             ->assertSessionMissing('_old_input.password_confirmation');
-    })->skip('Known bug: createAccount() redirects with withInput(), which flashes the plain-text password to the session.');
+    });
 });
 
 describe('account creation throttling', function () {

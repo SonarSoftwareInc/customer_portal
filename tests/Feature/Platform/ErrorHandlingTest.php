@@ -132,6 +132,25 @@ describe('a failed validation', function () {
             ->assertSessionMissing('_old_input.current_password');
     });
 
+    it('does not send back a new password, card number, security code or bank account number', function () {
+        $this->from('/register')
+            ->post('/__platform/validate', [
+                'email' => 'ada@example.com',
+                'new_password' => 'hunter2',
+                'new_password_confirmation' => 'hunter2',
+                'cc-number' => '4242 4242 4242 4242',
+                'cvc' => '123',
+                'account_number' => '000123456789',
+            ])
+            ->assertRedirect('/register')
+            ->assertSessionHasInput('email', 'ada@example.com')
+            ->assertSessionMissing('_old_input.new_password')
+            ->assertSessionMissing('_old_input.new_password_confirmation')
+            ->assertSessionMissing('_old_input.cc-number')
+            ->assertSessionMissing('_old_input.cvc')
+            ->assertSessionMissing('_old_input.account_number');
+    });
+
     it('answers a JSON client with 422 and the errors', function () {
         $this->postJson('/__platform/validate', [])->assertStatus(422)->assertJsonValidationErrors('name');
     });
