@@ -183,6 +183,7 @@ describe('reset request throttling', function () {
             authRequestPasswordReset($this);
         }
 
-        expect(count(authSentEmails()))->toBeLessThan(30);
-    })->skip('Known bug: sendResetEmail() only counts failed lookups, so reset emails to a valid address are never throttled.');
+        expect(authSentEmails())->toHaveCount(6)
+            ->and(authFlashedErrors())->toBe([trans('errors.tooManyPasswordResetRequests')]);
+    });
 });

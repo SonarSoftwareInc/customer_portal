@@ -258,12 +258,13 @@ class AuthenticationController extends Controller
             return redirect()->back()->withErrors(utrans('errors.tooManyPasswordResetRequests', [], $request));
         }
 
+        // Every request counts, not only failed lookups, so nobody can be flooded with reset emails.
+        $this->incrementThrottleValue('password_reset', hash('sha256', $request->getClientIp()));
+
         $accountAuthenticationController = new AccountAuthenticationController();
         try {
             $result = $accountAuthenticationController->lookupEmail($request->input('email'), false);
         } catch (Exception $e) {
-            $this->incrementThrottleValue('password_reset', hash('sha256', $request->getClientIp()));
-
             return redirect()->back()->withErrors(utrans('errors.resetLookupFailed', [], $request));
         }
 
