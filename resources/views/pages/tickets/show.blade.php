@@ -72,8 +72,6 @@
    </div>
 </div>
 @endsection
-@section('additionalCSS')
-@endsection
 @section('additionalJS')
 <script type="text/javascript" src="/assets/js/pages/tickets/show.js"></script>
 <script type="text/javascript" src="/assets/libs/js-validation/jsvalidation.min.js"></script>
