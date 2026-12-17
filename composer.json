@@ -22,7 +22,6 @@
         "stripe/stripe-php": "^7",
         "sonarsoftwareinc/customer_portal_framework": "^2.0.6",
         "spatie/laravel-csp": "^2.8",
-        "laravel/ui": "^4.2",
         "guzzlehttp/guzzle": "^7.2",
         "spatie/laravel-ray": "^1.32",
         "bjeavons/zxcvbn-php": "^1.3",
