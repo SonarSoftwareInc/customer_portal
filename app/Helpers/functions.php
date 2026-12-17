@@ -5,6 +5,8 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Session;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
  * Get the user object from the session
@@ -84,3 +86,29 @@ function convertExpirationDateToYearAndMonth(string $date): array
 
     return [$year, $month];
 }
+
+/**
+ * Make HTML that came from outside the portal safe to print with {!! !!}.
+ *
+ * Ticket replies arrive from Sonar as HTML and can be written by anyone who
+ * emails the ticket. Formatting (paragraphs, lists, links, emphasis) is kept;
+ * scripts, event handlers, styles, forms and anything else that could run or
+ * disguise content are removed.
+ */
+function sanitize_html(?string $html): string
+{
+    static $sanitizer = null;
+
+    $sanitizer ??= new HtmlSanitizer(
+        (new HtmlSanitizerConfig())
+            ->allowSafeElements()
+            ->allowLinkSchemes(['http', 'https', 'mailto'])
+            ->allowMediaSchemes(['http', 'https'])
+            ->forceAttribute('a', 'rel', 'noopener noreferrer')
+            // The default cuts input off at 20,000 characters, which a long reply can exceed.
+            ->withMaxInputLength(500000)
+    );
+
+    return $sanitizer->sanitize((string) $html);
+}
+

@@ -47,7 +47,7 @@
                               </div>
                               @endif
                               <div class="comment-text">
-                                 {!! $reply->text !!}
+                                 {!! sanitize_html($reply->text) !!}
                               </div>
                            </div>
                         </div>

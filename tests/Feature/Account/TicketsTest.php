@@ -182,17 +182,41 @@ describe('reading a ticket', function () {
             ->assertSee('<p>Try <strong>another</strong> socket.</p>', false);
     });
 
-    it('does not let script in a reply reach the browser', function (string $text) {
+    it('does not let script in a reply reach the browser', function (string $text, string $forbidden) {
         sonar()->respondWith('GET', '/tickets/5001/ticket_replies', [accountTicketReply(['text' => $text])]);
 
         $this->withSession(customerSession())
             ->get('/portal/tickets/5001')
             ->assertOk()
-            ->assertDontSee($text, false);
+            ->assertDontSee($forbidden, false)
+            ->assertSee('Still here');
     })->with([
-        'a script element' => ['<script>alert("reply")</script>'],
-        'an event handler' => ['<img src="x" onerror="alert(1)">'],
-    ])->skip('Known bug: tickets/show.blade.php prints reply text unescaped ({!! $reply->text !!}), so script a customer or anyone emailing the ticket puts in a reply is served as HTML.');
+        'a script element' => ['<p>Still here</p><script>alert("reply")</script>', 'alert("reply")'],
+        'an event handler' => ['<p>Still here</p><img src="x" onerror="alert(1)">', 'onerror'],
+        'a javascript link' => ['<a href="javascript:alert(1)">Still here</a>', 'javascript:'],
+        'a style element' => ['<p>Still here</p><style>body{display:none}</style>', 'display:none'],
+        'an inline style' => ['<p style="position:fixed">Still here</p>', 'position:fixed'],
+        'a form' => ['<p>Still here</p><form action="https://evil.example"><input name="password"></form>', 'evil.example'],
+        'an iframe' => ['<p>Still here</p><iframe src="https://evil.example"></iframe>', '<iframe'],
+    ]);
+
+    it('keeps links in a reply and stops them from reaching back to the portal tab', function () {
+        sonar()->respondWith('GET', '/tickets/5001/ticket_replies', [
+            accountTicketReply(['text' => '<a href="https://status.example.com/outage">Status page</a>']),
+        ]);
+
+        $this->withSession(customerSession())
+            ->get('/portal/tickets/5001')
+            ->assertOk()
+            ->assertSee('<a href="https://status.example.com/outage" rel="noopener noreferrer">Status page</a>', false);
+    });
+
+    it('shows a very long reply in full', function () {
+        $text = '<p>'.str_repeat('All of this matters. ', 2000).'The end.</p>';
+        sonar()->respondWith('GET', '/tickets/5001/ticket_replies', [accountTicketReply(['text' => $text])]);
+
+        $this->withSession(customerSession())->get('/portal/tickets/5001')->assertOk()->assertSee('The end.');
+    });
 
     it('escapes HTML in the subject', function () {
         sonar()->respondWith('GET', ACCOUNT_TICKETS_PATH, [
