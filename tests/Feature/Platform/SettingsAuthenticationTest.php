@@ -55,6 +55,19 @@ it('opens the settings for the correct key', function () {
         ->assertSessionHas('settings_authenticated', 1);
 });
 
+it('gives the visitor a new session ID once the key is accepted', function () {
+    systemSetting();
+
+    $this->get('/settings');
+    $before = session()->getId();
+
+    // The browser sends back the session cookie it was given before entering the key.
+    $this->withCookie(session()->getName(), $before);
+    $this->post('/settings/auth', ['key' => 'test-settings-key'])->assertSessionHas('settings_authenticated', 1);
+
+    expect(session()->getId())->not->toBe($before);
+});
+
 it('ignores whitespace around a pasted key', function () {
     systemSetting();
 

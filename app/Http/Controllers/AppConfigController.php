@@ -29,6 +29,7 @@ class AppConfigController extends Controller
 
         if ($systemSetting->settings_key && hash_equals($systemSetting->settings_key, $request->input('key'))) {
             $this->resetThrottleValue('settings', $request->getClientIp());
+            $request->session()->regenerate();
             $request->session()->put('settings_authenticated', 1);
 
             return redirect()->action([AppConfigController::class, 'show']);
