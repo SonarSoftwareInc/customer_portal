@@ -254,7 +254,7 @@ describe('updating the profile', function () {
             ->patch('/portal/profile', accountProfileForm(['email_address' => 'ada@localhost']))
             ->assertRedirect('/portal/profile')
             ->assertSessionHasErrors();
-    })->skip('Known bug: ProfileController::update lets Contact::setEmailAddress() throw for RFC-valid addresses filter_var rejects (e.g. ada@localhost), giving a 500.');
+    });
 
     it('tells the customer when Sonar rejects the update', function () {
         sonar()->failWith('PATCH', ACCOUNT_CONTACT_PATH, 422, 'The email address has already been taken.');
