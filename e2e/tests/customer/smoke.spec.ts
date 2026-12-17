@@ -65,24 +65,17 @@ test.describe('every customer page loads cleanly', () => {
         })
     }
 
-    test.fixme('no page asks the portal for a file that is not there', async ({ page, browserProblems }) => {
-        // Known bug: resources/views/layouts/partials/js.blade.php:19 loads
-        // /assets/libs/highlight/highlight.pack.min.js on every page; the file
-        // shipped in public/assets/libs/highlight/ is highlight.min.js.
+    test('no page asks the portal for a file that is not there', async ({ page, browserProblems }) => {
         await page.goto('/portal/billing')
         await page.waitForLoadState('networkidle')
 
         expect(browserProblems.failedRequests).toEqual([])
     })
 
-    test.fixme('the billing dashboard runs no script the Content Security Policy blocks', async ({
+    test('the billing dashboard runs no script the Content Security Policy blocks', async ({
         page,
         browserProblems,
     }) => {
-        // Known bug: the auto pay and delete buttons of a bank account carry
-        // onClick="..." attributes (resources/views/pages/billing/index.blade.php:380,
-        // :387 and :396), which the policy blocks. The buttons still submit, but
-        // are not disabled against a second click as the credit card ones are.
         await page.goto('/portal/billing')
         await page.waitForLoadState('networkidle')
 

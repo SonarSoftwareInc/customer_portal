@@ -78,12 +78,6 @@ test.describe('data usage', () => {
     })
 
     test('the cost shown follows the quantity chosen', async ({ page, sonar }) => {
-        test.fixme(
-            true,
-            'Known bug: the quantity slider and its "+" button update the cost through onchange="..." and ' +
-                'onclick="..." attributes (resources/views/pages/data_usage/add_top_off.blade.php:31 and :35), which ' +
-                'the Content Security Policy blocks. The page keeps showing the cost of one top-off.',
-        )
         await accountWithUsage(sonar)
         const topOffPage = new TopOffPage(page)
         await topOffPage.goto()

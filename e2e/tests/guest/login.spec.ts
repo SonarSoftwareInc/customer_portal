@@ -12,11 +12,7 @@ test.describe('login', () => {
         await expect(new LoginPage(page).username).toBeVisible()
     })
 
-    test.fixme('a guest sent to the login page is told why', async ({ page }) => {
-        // Known bug: PortalAuth redirects with ->withError(...), which flashes a
-        // session value named "error" that no view reads; the views show what
-        // ->withErrors(...) flashes (app/Http/Middleware/PortalAuth.php:17). The
-        // "Your session has expired, please login again." message never appears.
+    test('a guest sent to the login page is told why', async ({ page }) => {
         await page.goto(BillingPage.path)
 
         await expect(new LoginPage(page).errors).toContainText('Your session has expired, please login again.')

@@ -110,19 +110,15 @@ test.describe('credit cards', () => {
         expect(await sonar.requestsTo('POST', `${ACCOUNT}/payment_methods`)).toHaveLength(0)
     })
 
-    test.fixme('an expired card is refused with the portal\'s own message', async ({ page }) => {
-        // Known bug: BillingController::createCreditCardObjectFromRequest() tests
-        // `!CreditCardValidator::validDate($year, $month)`, but validDate() returns
-        // an array, which is never falsy (app/Http/Controllers/BillingController.php:826,
-        // and :853 for tokenized cards). The translated errors.invalidExpirationDate
-        // is therefore never shown; the card is only stopped later, by the
-        // framework's CreditCard model, with its English-only "Expiration date is invalid."
+    test('an expired card is refused with the portal\'s own message', async ({ page, sonar }) => {
         const addCardPage = new AddCardPage(page)
         await addCardPage.goto()
         await addCardPage.card.fill({ ...NEW_CARD, expiration: '01 / 2020' })
         await addCardPage.submit.click()
 
         await expect(addCardPage.errors).toContainText('That credit card has expired.')
+        await expect(page).toHaveURL(AddCardPage.path)
+        expect(await sonar.requestsTo('POST', `${ACCOUNT}/payment_methods`)).toHaveLength(0)
     })
 
     test('a customer deletes a saved card', async ({ page, sonar }) => {
