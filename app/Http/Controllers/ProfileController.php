@@ -57,8 +57,9 @@ class ProfileController extends Controller
     {
         $contact = $this->getContact();
 
+        $contact->setName($request->input('name'));
+
         try {
-            $contact->setName($request->input('name'));
             $contact->setEmailAddress($request->input('email_address'));
 
             $work = $contact->getPhoneNumber(PhoneNumber::WORK);
