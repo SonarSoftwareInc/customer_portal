@@ -44,7 +44,7 @@ describe('pages for logged in customers', function () {
             ->get('/portal/billing')
             ->assertOk()
             ->assertSee(trans('errors.notAuthenticated'));
-    })->skip('Known bug: PortalAuth flashes the message as "error" (withError), which no view displays; the login page only shows $errors.');
+    });
 });
 
 describe('pages for guests', function () {
