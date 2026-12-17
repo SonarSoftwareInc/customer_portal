@@ -338,6 +338,16 @@ describe('when data usage is switched off', function () {
         'buying a top off' => ['POST', '/portal/data_usage/add_top_off'],
     ]);
 
+    it('explains it in the language the customer chose', function () {
+        $this->withSession(customerSession())
+            ->withCookie('language', 'fr')
+            ->from('/portal/billing')
+            ->get('/portal/data_usage')
+            ->assertRedirect('/portal/billing');
+
+        expect(session('errors')->all())->toBe(['Cet article est désactivé.']);
+    });
+
     it('leaves data usage out of the navigation', function () {
         $this->withSession(customerSession())
             ->get('/portal/profile')
