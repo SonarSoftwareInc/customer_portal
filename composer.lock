@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4d5d65699971e4245680ac2d92e1f625",
+    "content-hash": "e8cb4c79a22f8184f70d60af3b02bc09",
     "packages": [
         {
             "name": "bjeavons/zxcvbn-php",
@@ -4264,16 +4264,16 @@
         },
         {
             "name": "sonarsoftwareinc/customer_portal_framework",
-            "version": "2.0.6",
+            "version": "2.0.7",
             "source": {
                 "type": "git",
-                "url": "git@github.com:sonarsoftwareinc/customer_portal_framework.git",
-                "reference": "9af185499aed5bfc2566e16522b7456c04e58820"
+                "url": "https://github.com/SonarSoftwareInc/customer_portal_framework.git",
+                "reference": "a91ddf0669ea3ab6f57ec78162e052766f110c08"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sonarsoftwareinc/customer_portal_framework/zipball/9af185499aed5bfc2566e16522b7456c04e58820",
-                "reference": "9af185499aed5bfc2566e16522b7456c04e58820",
+                "url": "https://api.github.com/repos/SonarSoftwareInc/customer_portal_framework/zipball/a91ddf0669ea3ab6f57ec78162e052766f110c08",
+                "reference": "a91ddf0669ea3ab6f57ec78162e052766f110c08",
                 "shasum": ""
             },
             "require": {
@@ -4314,9 +4314,10 @@
             ],
             "support": {
                 "email": "support@sonar.software",
-                "forum": "https://sonar.community"
+                "forum": "https://sonar.community",
+                "source": "https://github.com/SonarSoftwareInc/customer_portal_framework/tree/2.0.7"
             },
-            "time": "2026-06-11T18:41:19+00:00"
+            "time": "2026-12-18T14:36:54+00:00"
         },
         {
             "name": "spatie/backtrace",

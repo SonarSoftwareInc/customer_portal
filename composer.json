@@ -20,7 +20,7 @@
         "gocardless/gocardless-pro": "^4.8",
         "doctrine/dbal": "^3.5",
         "stripe/stripe-php": "^7",
-        "sonarsoftwareinc/customer_portal_framework": "^2.0.6",
+        "sonarsoftwareinc/customer_portal_framework": "^2.0.7",
         "spatie/laravel-csp": "^2.8",
         "guzzlehttp/guzzle": "^7.2",
         "spatie/laravel-ray": "^1.32",
