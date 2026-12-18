@@ -13,19 +13,24 @@ class SettingsPageSonarErrorTest extends TestCase
 
     private ?string $sonarScript = null;
 
+    private string $previousSonarUrl = '';
+
     protected function setUp(): void
     {
         parent::setUp();
 
         config(['database.connections.sqlite.database' => ':memory:']);
         $this->artisan('migrate');
+
+        $this->previousSonarUrl = (string) getenv('SONAR_URL');
     }
 
     protected function tearDown(): void
     {
         $this->sonar?->stop();
         File::delete(array_filter([$this->sonarScript]));
-        putenv('SONAR_URL');
+        // Put back the address of the suite's fake Sonar API for the tests that follow.
+        putenv('SONAR_URL='.$this->previousSonarUrl);
 
         parent::tearDown();
     }
@@ -92,7 +97,7 @@ class SettingsPageSonarErrorTest extends TestCase
 
     private function openSettings()
     {
-        return $this->withSession(['settings_authenticated' => 1])->get('/settings');
+        return $this->withSession(settingsSession())->get('/settings');
     }
 
     private function assertShowsWhatToCheck($response): void

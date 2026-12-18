@@ -100,12 +100,13 @@ describe('settings page', function () {
             ->assertDontSee('<script>alert(1)</script>', false);
     });
 
-    it('fails with a server error when Sonar cannot list the ticket settings', function () {
+    it('says what to check when Sonar cannot list the ticket settings', function () {
         sonar()->failWith('GET', '/system/tickets/inbound_email_accounts', 500, 'Sonar is down');
 
         $this->withSession(settingsSession())
             ->get('/settings')
-            ->assertStatus(500);
+            ->assertOk()
+            ->assertSee(trans('errors.settingsSonarRequestFailed'));
     });
 
     it('does not ask Sonar for anything before the key was entered', function (array $session) {
