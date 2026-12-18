@@ -124,7 +124,7 @@ describe('choosing a new password', function () {
         authChoosePassword($this, $reset->token, ['email' => 'ada@example.com'])->assertRedirect('/');
 
         expect(authPasswordUpdateCount())->toBe(1);
-    })->skip('Fixed by PR #243: updateContactWithNewPassword() compares the email case-sensitively, unlike account creation, and stores it as Sonar spells it.');
+    });
 });
 
 describe('when the password cannot be reset', function () {
