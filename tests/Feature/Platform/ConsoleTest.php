@@ -42,6 +42,7 @@ it('registers the portal commands', function (string $command) {
     'sonar:deleteexpiredtokens',
     'sonar:test:smtp',
     'sonar:test:paypal',
+    'sonar:redactpaymentlogs',
 ]);
 
 describe('sonar:test:smtp', function () {
