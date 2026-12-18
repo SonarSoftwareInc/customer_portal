@@ -16,7 +16,6 @@ close=document.getElementById("close");close.addEventListener('click',function()
 </script>
 <script src="/assets/libs/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/assets/libs/chart.js/dist/Chart.min.js"></script>
-<script src="/assets/libs/highlight/highlight.pack.min.js"></script>
 <script src="/assets/libs/flatpickr/dist/flatpickr.min.js"></script>
 <script src="/assets/libs/list.js/dist/list.min.js"></script>
 <script src="/assets/libs/select2/select2.min.js"></script>

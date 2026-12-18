@@ -38,13 +38,19 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ${{ env.PHP_EXTENSIONS }}
-          coverage: none
+          coverage: pcov
+
+      # Feature tests start the fake Sonar API in e2e/stub, which is Node.
+      - name: Install Node.
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
 
       - name: Install backend dependencies.
         uses: ramsey/composer-install@v4
 
       - name: Run Pest.
-        run: vendor/bin/pest
+        run: vendor/bin/pest --coverage
 
   e2e:
     name: End-to-end tests (Playwright)

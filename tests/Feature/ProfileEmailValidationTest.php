@@ -18,6 +18,8 @@ class ProfileEmailValidationTest extends TestCase
 
     private ?string $sonarDirectory = null;
 
+    private string $previousSonarUrl = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,7 +44,8 @@ class ProfileEmailValidationTest extends TestCase
         if ($this->sonar !== null) {
             $this->sonar->stop();
             File::deleteDirectory($this->sonarDirectory);
-            putenv('SONAR_URL');
+            // Put back the address of the suite's fake Sonar API for the tests that follow.
+            putenv('SONAR_URL='.$this->previousSonarUrl);
         }
 
         parent::tearDown();
@@ -151,6 +154,7 @@ class ProfileEmailValidationTest extends TestCase
         $this->sonar->start();
         $this->sonar->waitUntil(fn (string $type, string $output) => str_contains($output, 'started'));
 
+        $this->previousSonarUrl = (string) getenv('SONAR_URL');
         putenv('SONAR_URL=http://'.$address);
     }
 }

@@ -41,9 +41,9 @@ passed_to_php=(APP_ENV APP_DEBUG APP_KEY APP_URL DATABASE_URL SONAR_URL API_USER
     PHP_CLI_SERVER_WORKERS REDIS_HOST REDIS_PORT)
 
 if [ "${E2E_PHP_DOCKER:-0}" = "1" ]; then
-    image=customer-portal-e2e-php
+    image=customer-portal-tests
     container="customer-portal-e2e-$port"
-    docker build --quiet --tag "$image" "$root/e2e/docker" >/dev/null
+    docker build --quiet --tag "$image" "$root/tests/docker" >/dev/null
     docker rm --force "$container" >/dev/null 2>&1 || true
 
     env_flags=()
@@ -82,7 +82,13 @@ cd "$root"
 php_cli artisan config:clear >/dev/null
 php_cli artisan route:clear >/dev/null
 php_cli artisan migrate --force
-php_cli artisan sonar:settingskey >/dev/null
+# The key that unlocks /settings is random and only ever printed here, so keep
+# it where the tests can read it (support/settings.ts).
+php_cli artisan sonar:settingskey | sed -n 's/^Settings key is //p' | tr -d '\r\n' >"$runtime/settings-key"
+if [ ! -s "$runtime/settings-key" ]; then
+    echo "Could not read the settings key from 'php artisan sonar:settingskey'." >&2
+    exit 1
+fi
 
 # The built-in server logs every request, so its output goes to a file rather
 # than into the test report. Look there when a page unexpectedly returns a 500.

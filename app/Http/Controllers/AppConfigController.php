@@ -29,7 +29,8 @@ class AppConfigController extends Controller
 
         if ($systemSetting->settings_key && hash_equals($systemSetting->settings_key, $request->input('key'))) {
             $this->resetThrottleValue('settings', $request->getClientIp());
-            $request->session()->put('settings_authenticated', 1);
+            $request->session()->regenerate();
+            $request->session()->put('settings_authenticated', $systemSetting->settingsKeyFingerprint());
 
             return redirect()->action([AppConfigController::class, 'show']);
         }
@@ -41,7 +42,7 @@ class AppConfigController extends Controller
 
     public function show(Request $request): View
     {
-        if ($request->session()->get('settings_authenticated') === 1) {
+        if (SystemSetting::settingsUnlockedBy($request->session()->get('settings_authenticated'))) {
             $httpHelper = new HttpHelper();
             $inboundEmailAccountResult = $httpHelper->get('/system/tickets/inbound_email_accounts');
             $inboundEmailAccounts = [];
@@ -76,7 +77,7 @@ class AppConfigController extends Controller
 
     public function save(AppConfigRequest $request): RedirectResponse
     {
-        if ($request->session()->get('settings_authenticated') === 1) {
+        if (SystemSetting::settingsUnlockedBy($request->session()->get('settings_authenticated'))) {
             $systemSetting = SystemSetting::firstOrNew([
                 'id' => 1,
             ]);
@@ -142,7 +143,6 @@ class AppConfigController extends Controller
                 'credit_card_payments_enabled',
                 'bank_payments_enabled',
                 'go_cardless_enabled',
-                'go_cardless_environment',
                 'go_cardless_access_token',
                 'go_cardless_currency_code',
                 'stripe_enabled',

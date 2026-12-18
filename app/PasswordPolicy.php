@@ -21,7 +21,7 @@ class PasswordPolicy
     public function isPasswordValid(String $password): bool
     {
         //The settings page was built with 1-5 instead of 0-4, fixing this here instead of making a migration.
-        $minimumPasswordStrength = SystemSetting::first()->password_strength_required - 1;
+        $minimumPasswordStrength = SystemSetting::firstOrNew(['id' => 1])->password_strength_required - 1;
         $zxcvbnResult = $this->zxcvbn->passwordStrength(substr($password, 0, 100));
         return ($zxcvbnResult['score'] >= $minimumPasswordStrength);
     }
