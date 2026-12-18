@@ -34,11 +34,15 @@ export MAIL_MAILER=log
 export QUEUE_CONNECTION=sync
 # Application errors go to stderr, which ends up in .runtime/portal.log below.
 export LOG_CHANNEL=stderr
+# MAIL_MAILER=log writes each email at the debug level, below the portal's
+# default of warning. The tests read the one-time links out of those emails
+# (support/mail.ts), so the level has to be lowered here.
+export LOG_LEVEL=debug
 export PHP_CLI_SERVER_WORKERS=4
 
 passed_to_php=(APP_ENV APP_DEBUG APP_KEY APP_URL DATABASE_URL SONAR_URL API_USERNAME API_PASSWORD
     CACHE_DRIVER SESSION_DRIVER SESSION_SECURE_COOKIE MAIL_MAILER QUEUE_CONNECTION LOG_CHANNEL
-    PHP_CLI_SERVER_WORKERS REDIS_HOST REDIS_PORT)
+    LOG_LEVEL PHP_CLI_SERVER_WORKERS REDIS_HOST REDIS_PORT)
 
 if [ "${E2E_PHP_DOCKER:-0}" = "1" ]; then
     image=customer-portal-tests
