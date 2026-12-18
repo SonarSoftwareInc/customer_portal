@@ -21,7 +21,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => 'required|string',
-            'email_address' => 'email|required',
+            'email_address' => 'required|email:rfc,filter',
         ];
     }
 }

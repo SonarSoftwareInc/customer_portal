@@ -4,10 +4,8 @@ return [
     'changeYourDetails' => 'Change your details',
     'name' => 'Name',
     'name--placeholder' => 'John Doe',
-    'role' => 'Role',
     'emailAddress' => 'Email Address',
     'emailAddress--placeholder' => 'john.doe@company.com',
-    'updateProfile' => 'Update Profile',
     'homePhone' => 'Home Phone Number',
     'homePhone--placeholder' => '123-456-7890',
     'mobilePhone' => 'Mobile Phone Number',
@@ -23,7 +21,6 @@ return [
     'newPasswordConfirmed' => 'Confirm Password',
     'changePassword' => 'Change Password',
     'passwordUpdated' => 'Password successfully updated.',
-    'failedToUpdatePassword' => 'Failed to update password. Please try again later.',
     'emailUsedFor' => 'This email will be used to send billing alerts, service notifications and password resets.',
     'passwordConfirm--helper' => 'Re-type new password',
 ];

@@ -2,18 +2,12 @@
 
 return [
     'amountDue' => 'Amount Due',
-    'accountDetails' => 'Account Details',
     'recentTransactions' => 'Recent Transactions',
     'invoices' => 'Invoices',
-    'makeAPayment' => 'Make a Payment',
     'paymentSucceeded' => 'Payment Succeeded!',
     'myDetails' => 'My Details',
     'changePassword' => 'Change Password',
     'tickets' => 'Tickets',
-    'createTicket' => 'Create Ticket',
-    'ticket' => 'Ticket',
-    'postAnUpdate' => 'Post a Ticket Update',
-    'registerYourAccount' => 'Register Your Account',
     'createYourAccount' => 'Create Your Account',
     'forgotUsernameOrPassword' => 'Recover username or reset password',
     'newPassword' => 'Setup New Password',
@@ -32,6 +26,5 @@ return [
     'allPaid' => 'All paid!',
     'currentDataUsage' => 'Current Data Usage',
     'autopay' => 'Autopay',
-    'goCardLess' => 'GoCardless',
     'account' => 'Account',
 ];

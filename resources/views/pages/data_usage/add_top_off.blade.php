@@ -28,11 +28,11 @@
                <div class="row align-items-center">
                   <div class="col">
                      <h4 class="card-header-title">
-                        <input type="range" min="1" max="20" step="1" value="1" id="quantity" class="custom-range" name="quantity" onchange="updateCalcValue(this.value);">
+                        <input type="range" min="1" max="20" step="1" value="1" id="quantity" class="custom-range" name="quantity">
                      </h4>
                   </div>
                   <div class="col-auto">
-                     <a href="#" class="btn btn-sm btn-white" onclick="addValue()">
+                     <a href="#" class="btn btn-sm btn-white" id="addQuantity">
                      +
                      </a>
                   </div>
@@ -66,11 +66,10 @@
    var cost = $("#cost").val();
 
    function addValue() {
-       valX = document.getElementById('quantity').value;
-       valX = parseInt(valX, 10);
-       valY = valX + 1;
-       updateCalcValue(valY);
-       document.getElementById('quantity').value = valY;
+       var quantity = document.getElementById('quantity');
+       // The slider keeps the value within its own limits.
+       quantity.value = parseInt(quantity.value, 10) + 1;
+       updateCalcValue(quantity.value);
    }
 
    function updateCalcValue(value) {
@@ -79,5 +78,14 @@
            cost: (cost * value).formatCurrency(_portal.currencySymbol)
        }));
    }
+
+   // Wired up here rather than with onchange/onclick attributes, which the Content Security Policy blocks.
+   $("#quantity").on("input change", function () {
+       updateCalcValue(this.value);
+   });
+   $("#addQuantity").on("click", function (event) {
+       event.preventDefault();
+       addValue();
+   });
 </script>
 @endsection

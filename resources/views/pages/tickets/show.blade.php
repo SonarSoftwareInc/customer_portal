@@ -47,7 +47,7 @@
                               </div>
                               @endif
                               <div class="comment-text">
-                                 {!! $reply->text !!}
+                                 {!! sanitize_html($reply->text) !!}
                               </div>
                            </div>
                         </div>
@@ -71,8 +71,6 @@
       </div>
    </div>
 </div>
-@endsection
-@section('additionalCSS')
 @endsection
 @section('additionalJS')
 <script type="text/javascript" src="/assets/js/pages/tickets/show.js"></script>

@@ -146,13 +146,11 @@ return [
          * Application Service Providers...
          */
         App\Providers\AppServiceProvider::class,
-        // App\Providers\BroadcastServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         /** Custom */
         App\Providers\FormattingServiceProvider::class,
-        App\Providers\ComposerServiceProvider::class,
         \App\Providers\LanguageServiceProvider::class,
         /** Vendors */
         Collective\Html\HtmlServiceProvider::class,

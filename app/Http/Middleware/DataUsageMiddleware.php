@@ -14,7 +14,7 @@ class DataUsageMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (config('customer_portal.data_usage_enabled') !== true) {
-            return redirect()->back()->withErrors(trans('errors.sectionDisabled'));
+            return redirect()->back()->withErrors(utrans('errors.sectionDisabled', [], $request));
         }
 
         return $next($request);

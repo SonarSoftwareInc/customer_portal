@@ -2,18 +2,12 @@
 
 return [
     'amountDue' => 'Monto Adeudado',
-    'accountDetails' => 'Detalles de la Cuenta',
     'recentTransactions' => 'Transacciones Recientes',
     'invoices' => 'Facturas',
-    'makeAPayment' => 'Realizar un Pago',
     'paymentSucceeded' => '¡Pago Realizado con Éxito!',
     'myDetails' => 'Mi Información',
     'changePassword' => 'Cambiar Contraseña',
     'tickets' => 'Tickets',
-    'createTicket' => 'Crear Ticket',
-    'ticket' => 'Ticket',
-    'postAnUpdate' => 'Publicar una Actualización de Ticket',
-    'registerYourAccount' => 'Registrar tu Cuenta',
     'createYourAccount' => 'Crear tu Cuenta',
     'forgotUsernameOrPassword' => 'Recuperar usuario o restablecer contraseña',
     'newPassword' => 'Configurar Nueva Contraseña',
@@ -32,6 +26,5 @@ return [
     'allPaid' => '¡Todo pagado!',
     'currentDataUsage' => 'Uso Actual de Datos',
     'autopay' => 'Pago Automático',
-    'goCardLess' => 'GoCardless',
     'account' => 'Cuenta',
 ];

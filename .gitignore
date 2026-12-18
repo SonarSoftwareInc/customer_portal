@@ -9,7 +9,6 @@ storage/database.sqlite
 /vendor
 
 /.phpunit.cache
-/nbproject/private/
 
 # Local, per-server Compose overrides (e.g. publishing the self-updater dashboard)
 docker-compose.override.yml

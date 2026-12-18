@@ -20,7 +20,7 @@ class AddTopOffRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => 'integer|between:1,100',
+            'quantity' => 'required|integer|between:1,100',
         ];
     }
 }

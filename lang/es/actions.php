@@ -2,7 +2,6 @@
 
 return [
     'login' => 'Iniciar Sesión',
-    'makePayment' => 'Realizar Pago',
     'createTicket' => 'Crear Ticket',
     'lookupEmail' => 'Buscar Dirección de Correo Electrónico',
     'createAccount' => 'Crear Cuenta',
