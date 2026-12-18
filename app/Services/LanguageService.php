@@ -11,14 +11,20 @@ class LanguageService
 
     private $foundOverride = false;
 
+    /**
+     * The codes of the languages the portal has translations for, as keys.
+     *
+     * @var array<string, true>|null
+     */
+    private static ?array $languageCodes = null;
+
     public function __construct()
     {
         $language = Lang::getLocale();
-        $availableLanguages = getAvailableLanguages();
         $user = get_user();
         if ($user) {
             $usernameLanguage = UsernameLanguage::where('username', '=', $user->username)->first();
-            if ($usernameLanguage && in_array($usernameLanguage->language, array_keys($availableLanguages))) {
+            if ($usernameLanguage && self::isAvailable($usernameLanguage->language)) {
                 $this->foundOverride = true;
                 $language = $usernameLanguage->language;
             }
@@ -31,10 +37,22 @@ class LanguageService
      */
     public function getUserLanguage($request = null): ?string
     {
-        if ($request && $request->cookie('language') && $this->foundOverride === false) {
-            return $request->cookie('language');
+        $cookieLanguage = $request ? $request->cookie('language') : null;
+        if ($this->foundOverride === false && self::isAvailable($cookieLanguage)) {
+            return $cookieLanguage;
         }
 
         return $this->language;
+    }
+
+    /**
+     * Whether the portal has a translation in this language. trans() uses the language as part of
+     * a file path, so a value from outside, such as a cookie, must pass this check first.
+     */
+    public static function isAvailable(mixed $language): bool
+    {
+        self::$languageCodes ??= array_fill_keys(array_keys(getAvailableLanguages()), true);
+
+        return is_string($language) && isset(self::$languageCodes[$language]);
     }
 }
