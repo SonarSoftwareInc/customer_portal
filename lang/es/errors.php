@@ -55,6 +55,7 @@ return [
     'invalidSettingsKey' => 'Clave de configuración no válida.',
     '500error' => 'Error 500',
     'apiPermissionsFailure' => 'Tu usuario de API no está configurado con los permisos correctos. Verifica que los permisos estén configurados según el <a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">documento readme</a>.',
+    'settingsSonarRequestFailed' => 'El portal no pudo cargar datos de Sonar. Verifica SONAR_URL, API_USERNAME y API_PASSWORD en .env y los permisos del usuario de API. Después de cambiar .env, ejecuta "sudo docker compose up -d".',
     'stripePaymentMethodNotFound' => 'No se encontró un Stripe PaymentMethod con esa ID.',
     'phoneNumberNotValid' => 'No se puede guardar el número de teléfono. Por favor, elimínalo e inténtalo de nuevo.',
 ];
