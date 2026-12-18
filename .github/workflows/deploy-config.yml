@@ -11,5 +11,10 @@ jobs:
       - name: Check install.sh syntax.
         run: bash -n install.sh
 
+      - name: Check install.sh options.
+        run: |
+          bash install.sh --help
+          if bash install.sh --bogus; then exit 1; fi
+
       - name: Validate docker-compose.yml against .env.example.
         run: cp .env.example .env && docker compose config --quiet

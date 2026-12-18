@@ -10160,8 +10160,11 @@ a.text-body:focus {
 }
 .navbar-brand-img,
 .navbar-brand > img {
-	max-width: 100%;
-	max-height: 1.1rem;
+	/* In the mobile top bar the logo sits between the menu button and the account
+	   avatar. It is no taller than the avatar and leaves room for both, so the bar
+	   keeps its height and stays on one line. */
+	max-width: calc(100vw - 8rem);
+	max-height: 2.5rem;
 }
 .navbar-collapse {
 	margin-right: -1rem;
@@ -10734,7 +10737,9 @@ a.text-body:focus {
 		text-align: center;
 	}
 	.navbar-vertical.navbar-expand-md .navbar-brand-img {
-		max-height: 1.8rem;
+		/* The sidebar's inner width, so a square logo can fill it. */
+		max-width: 100%;
+		max-height: calc(250px - 3rem);
 	}
 	.navbar-vertical.navbar-expand-md .navbar-user {
 		margin-right: -1.5rem;

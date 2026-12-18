@@ -102,9 +102,7 @@ https://docs.sonar.expert/system/upgrading-your-ubuntu-os-customer-portal-upgrad
 	```
 4. Verify that your customer portal is functional by visiting it in a browser. If you are able to load and navigate around, it should be good to go!
 
-	a. If it does not work, you can revert by repeating steps 1 through 3, but changing the image tag back to 
-	```
-	image: sonarsoftware/customerportal:stable
-	```
+	a. If it does not work, do not change the image tag back to `sonarsoftware/customerportal:stable`. That image is no longer updated, and switching back to it renames a database table that this version needs, which breaks password resets.
+
 	b. Reach out to support@sonar.software for further assistance.
 

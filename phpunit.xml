@@ -28,6 +28,8 @@
     <env name="CACHE_DRIVER" value="array" force="true"/>
     <env name="MAIL_MAILER" value="array" force="true"/>
     <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+    <env name="RAY_ENABLED" value="false" force="true"/>
+    <env name="SEND_EXCEPTIONS_TO_RAY" value="false" force="true"/>
     <env name="SESSION_DRIVER" value="array" force="true"/>
     <!-- The database is an in-memory SQLite one; see tests/CreatesApplication.php. -->
     <!-- The fake Sonar API (tests/Support/SonarApi.php), never a real Sonar instance. -->
