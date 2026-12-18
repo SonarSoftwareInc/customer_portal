@@ -40,7 +40,7 @@ describe('an unexpected error with APP_DEBUG off', function () {
         $this->get('/__platform/crash')
             ->assertStatus(500)
             ->assertSee(trans('errors.500error'))
-            ->assertSee('An Error has occurred.');
+            ->assertSee(trans('errors.unexpectedError'));
     });
 
     it('does not show a stack trace, the exception class or the debug page', function () {
@@ -58,7 +58,7 @@ describe('an unexpected error with APP_DEBUG off', function () {
             ->assertDontSee('secret-detail')
             ->assertDontSee('SQLSTATE')
             ->assertDontSee('/var/www/html');
-    })->skip('Fixed by PR #249: resources/views/errors/500.blade.php prints $exception->getMessage() to the visitor even with APP_DEBUG off.');
+    });
 
     it('explains a Sonar API permission failure instead of the raw message', function () {
         $this->get('/__platform/api-permissions')

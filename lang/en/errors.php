@@ -54,6 +54,7 @@ return [
     'noKeyFound' => 'No settings key found. Please run the settings key generation script and try again.',
     'invalidSettingsKey' => 'Invalid settings key.',
     '500error' => '500 Error',
+    'unexpectedError' => 'An unexpected error has occurred. Please try again later.',
     'apiPermissionsFailure' => 'Your API user is not setup with the correct permissions. Verify the permissions are setup per the <a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">readme</a> document.',
     'settingsSonarRequestFailed' => 'The portal could not load data from Sonar. Check SONAR_URL, API_USERNAME and API_PASSWORD in .env and the permissions of the API user. After changing .env, run "sudo docker compose up -d".',
     'stripePaymentMethodNotFound' => 'No Stripe PaymentMethod found with that ID',

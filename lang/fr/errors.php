@@ -54,6 +54,7 @@ return [
     'noKeyFound' => 'Aucune clé de paramètres trouvée. Veuillez exécuter le script de génération de la clé de paramètres et réessayer.',
     'invalidSettingsKey' => 'Clé de paramètres non valide.',
     '500error' => 'Erreur 500',
+    'unexpectedError' => 'Une erreur inattendue s’est produite. Veuillez réessayer plus tard.',
     'apiPermissionsFailure' => 'Votre API ne contient pas les autorisations appropriées. Vérifiez que les autorisations soient configurées par le <a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">document Lisez-moi.</a>',
     'settingsSonarRequestFailed' => 'Le portail n’a pas pu charger les données de Sonar. Vérifiez SONAR_URL, API_USERNAME et API_PASSWORD dans .env ainsi que les autorisations de l’utilisateur API. Après avoir modifié .env, exécutez « sudo docker compose up -d ».',
     'stripePaymentMethodNotFound' => 'Aucune méthode de paiement Stripe trouvée avec cet identifiant',
