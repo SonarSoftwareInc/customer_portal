@@ -1,0 +1,23 @@
+{
+  "name": "customer-portal-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report reports/html",
+    "stub": "node stub/server.mjs",
+    "portal": "bash scripts/start-portal.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

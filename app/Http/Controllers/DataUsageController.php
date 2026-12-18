@@ -32,7 +32,7 @@ class DataUsageController extends Controller
         $calculatedCap = $policyDetails->policy_cap_in_gigabytes
             + round($policyDetails->rollover_available_in_bytes / 1000 ** 3, 2)
             + round($policyDetails->purchased_top_off_total_in_bytes / 1000 ** 3, 2);
-        if ($calculatedCap > 0) {
+        if ($calculatedCap > 0 && $currentUsage) {
             $usagePercentage = round(($currentUsage['billable'] / $calculatedCap) * 100);
         } else {
             $usagePercentage = 0;

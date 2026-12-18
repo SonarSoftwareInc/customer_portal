@@ -2,18 +2,12 @@
 
 return [
     'amountDue' => 'Montant dû',
-    'accountDetails' => 'Détail du compte',
     'recentTransactions' => 'Transactions récente',
     'invoices' => 'Factures',
-    'makeAPayment' => ' Effectuer un paiement',
     'paymentSucceeded' => 'Paiement reussi!',
     'myDetails' => 'Mes détails',
     'changePassword' => 'Modifier votre mot de passe',
     'tickets' => 'Billets',
-    'createTicket' => 'Créer un billet ',
-    'ticket' => 'Billet',
-    'postAnUpdate' => 'Publier une mise à jour',
-    'registerYourAccount' => 'Enregistrer votre compte',
     'createYourAccount' => 'Créer votre compte',
     'forgotUsernameOrPassword' => 'Avez-vous oublié votre nom d’utilisateur ou votre mot de passe?',
     'newPassword' => 'Créer un mot de passe',
@@ -24,6 +18,7 @@ return [
     'dataUsage' => 'Données utilisées',
     'currentUsage' => 'Utilisation actuelle',
     'currentDataUsage' => 'Utilisation actuelle de données',
+    'autopay' => 'Paiement automatique',
     'allPaid' => 'Tout payé!',
     'dashboard' => 'Tableau de bord',
     'summary' => 'Sommaire',
@@ -31,6 +26,5 @@ return [
     'contracts' => 'Accords',
     'error' => 'Erreur!',
     'bankAccounts' => 'Comptes bancaires',
-    'goCardLess' => 'sans gocard',
     'account' => 'Compte',
 ];

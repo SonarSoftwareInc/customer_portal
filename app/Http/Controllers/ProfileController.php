@@ -7,7 +7,6 @@ use App\Http\Requests\UpdatePasswordRequest;
 use App\PasswordPolicy;
 use App\SystemSetting;
 use App\Services\ContactService;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +31,6 @@ class ProfileController extends Controller
 
     public function show(): Factory|View
     {
-        $user = get_user();
         $contact = $this->getContact();
         //Format the phone numbers into something usable by the form
         $phoneNumbers = [
@@ -49,7 +47,7 @@ class ProfileController extends Controller
         }
         $country = SystemSetting::first()->country;
 
-        return view('pages.profile.show', compact('user', 'contact', 'phoneNumbers', 'country'));
+        return view('pages.profile.show', compact('contact', 'phoneNumbers', 'country'));
     }
 
     /**
@@ -60,9 +58,10 @@ class ProfileController extends Controller
         $contact = $this->getContact();
 
         $contact->setName($request->input('name'));
-        $contact->setEmailAddress($request->input('email_address'));
 
         try {
+            $contact->setEmailAddress($request->input('email_address'));
+
             $work = $contact->getPhoneNumber(PhoneNumber::WORK);
             $work->setNumber(preg_replace('/[^0-9]/', '', $request->input('work_phone')));
             $contact->setPhoneNumber($work);
@@ -120,7 +119,7 @@ class ProfileController extends Controller
         }
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('new_password'))) {
-            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput();
+            return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"));
         }
 
         $contact = $this->getContact();

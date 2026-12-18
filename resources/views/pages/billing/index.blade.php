@@ -377,14 +377,14 @@
                               <TD class="text-right">
                                  @if($paymentMethod->auto == 1)
                                  {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'patch']) !!}
-                                 <button class="btn btn-sm" onClick="submit(); this.disabled=true;this.innerHTML='<i class=&quot;fe fe-loader mt-2 mr-2 &quot;></i> {{utrans("billing.disabling")}}'">
+                                 <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.disabling")}}">
                                     <i class="fe fe-minus-circle mr-2"></i>
                                     {{utrans("billing.disableAuto")}}
                                  </button>
                                  {!! Form::close() !!}
                                  @else
                                  {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'patch']) !!}
-                                 <button class="btn btn-sm" onClick="submit(); this.disabled=true;this.innerHTML='<i class=&quot;fe fe-loader mt-2 mr-2 &quot;></i> {{utrans("billing.enabling")}}'">
+                                 <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.enabling")}}">
                                     <i class="fe fe-check-circle mr-2"></i>
                                     {{utrans("billing.enableAuto")}}
                                  </button>
@@ -393,7 +393,7 @@
                               </TD>
                               <TD class="text-right">
                                  {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@deletePaymentMethod",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'delete']) !!}
-                                 <button class="btn btn-sm" onClick="submit(); this.disabled=true;this.innerHTML='<i class=&quot;fe fe-loader mt-2 mr-2 &quot;></i> {{utrans("billing.deleting")}}'">
+                                 <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.deleting")}}">
                                     <i class="fe fe-x-circle mr-2"></i>
                                     {{utrans("actions.delete")}}
                                  </button>

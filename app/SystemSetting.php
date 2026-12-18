@@ -44,14 +44,39 @@ class SystemSetting extends Model
     ];
 
     protected $casts = [
+        'mail_encryption' => 'boolean',
         'show_detailed_transactions' => 'boolean',
-        'enable_bank_payments' => 'boolean',
-        'enable_credit_card_payments' => 'boolean',
+        'bank_payments_enabled' => 'boolean',
+        'credit_card_payments_enabled' => 'boolean',
         'paypal_enabled' => 'boolean',
-        'enable_gocardless' => 'boolean',
+        'go_cardless_enabled' => 'boolean',
         'ticketing_enabled' => 'boolean',
         'data_usage_enabled' => 'boolean',
         'contracts_enabled' => 'boolean',
         'stripe_enabled' => 'boolean',
     ];
+
+    /**
+     * What a browser session keeps after the settings key was entered: a
+     * fingerprint of the key that unlocked it, never the key itself.
+     * Null when there is no key, in which case nothing can be unlocked.
+     */
+    public function settingsKeyFingerprint(): ?string
+    {
+        $key = (string) $this->settings_key;
+
+        return $key === '' ? null : hash('sha256', $key);
+    }
+
+    /**
+     * Whether the value a session holds was issued for the current settings
+     * key. Replacing the key therefore closes every session opened with the
+     * old one.
+     */
+    public static function settingsUnlockedBy(mixed $sessionValue): bool
+    {
+        $fingerprint = static::first()?->settingsKeyFingerprint();
+
+        return is_string($sessionValue) && $fingerprint !== null && hash_equals($fingerprint, $sessionValue);
+    }
 }

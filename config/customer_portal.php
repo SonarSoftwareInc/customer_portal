@@ -15,7 +15,7 @@ return [
     /*
      * What character should be used to separate decimals (e.g. 100.34)
      */
-    'decimal_separator' => env('DECIMAL_SEPARATOR,', '.'),
+    'decimal_separator' => env('DECIMAL_SEPARATOR', '.'),
 
     /*
      * What character should be used to separate thousands (e.g. 1,000,000)

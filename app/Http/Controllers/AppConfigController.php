@@ -8,8 +8,11 @@ use App\SystemSetting;
 use App\Traits\Throttles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use SonarSoftware\CustomerPortalFramework\Helpers\HttpHelper;
+use Throwable;
 use ZipArchive;
 
 class AppConfigController extends Controller
@@ -29,7 +32,8 @@ class AppConfigController extends Controller
 
         if ($systemSetting->settings_key && hash_equals($systemSetting->settings_key, $request->input('key'))) {
             $this->resetThrottleValue('settings', $request->getClientIp());
-            $request->session()->put('settings_authenticated', 1);
+            $request->session()->regenerate();
+            $request->session()->put('settings_authenticated', $systemSetting->settingsKeyFingerprint());
 
             return redirect()->action([AppConfigController::class, 'show']);
         }
@@ -41,17 +45,30 @@ class AppConfigController extends Controller
 
     public function show(Request $request): View
     {
-        if ($request->session()->get('settings_authenticated') === 1) {
+        if (SystemSetting::settingsUnlockedBy($request->session()->get('settings_authenticated'))) {
             $httpHelper = new HttpHelper();
-            $inboundEmailAccountResult = $httpHelper->get('/system/tickets/inbound_email_accounts');
-            $inboundEmailAccounts = [];
-            foreach ($inboundEmailAccountResult as $inboundEmailAccountDatum) {
-                $inboundEmailAccounts[$inboundEmailAccountDatum->id] = $inboundEmailAccountDatum->name;
-            }
-            $ticketGroupResult = $httpHelper->getAll('/system/tickets/ticket_groups');
-            $ticketGroups = [];
-            foreach ($ticketGroupResult as $ticketGroupDatum) {
-                $ticketGroups[$ticketGroupDatum->id] = $ticketGroupDatum->name;
+            try {
+                $inboundEmailAccountResult = $httpHelper->get('/system/tickets/inbound_email_accounts');
+                $inboundEmailAccounts = [];
+                foreach ($inboundEmailAccountResult as $inboundEmailAccountDatum) {
+                    $inboundEmailAccounts[$inboundEmailAccountDatum->id] = $inboundEmailAccountDatum->name;
+                }
+                $ticketGroupResult = $httpHelper->getAll('/system/tickets/ticket_groups');
+                $ticketGroups = [];
+                foreach ($ticketGroupResult as $ticketGroupDatum) {
+                    $ticketGroups[$ticketGroupDatum->id] = $ticketGroupDatum->name;
+                }
+            } catch (Throwable $e) {
+                // Throwable, because the framework can raise a PHP error when Sonar is unreachable or the response is
+                // not Sonar's. Only an ApiException has a message written for people.
+                Log::error($e);
+                $errors = [trans('errors.settingsSonarRequestFailed')];
+                if ($e instanceof ApiException && $e->getMessage() !== '') {
+                    $errors[] = $e->getMessage();
+                }
+
+                // Not a redirect: the session is still unlocked, so /settings would lead straight back here.
+                return view('pages.config.auth')->withErrors($errors);
             }
 
             $systemSetting = SystemSetting::firstOrNew([
@@ -76,7 +93,7 @@ class AppConfigController extends Controller
 
     public function save(AppConfigRequest $request): RedirectResponse
     {
-        if ($request->session()->get('settings_authenticated') === 1) {
+        if (SystemSetting::settingsUnlockedBy($request->session()->get('settings_authenticated'))) {
             $systemSetting = SystemSetting::firstOrNew([
                 'id' => 1,
             ]);
@@ -142,7 +159,6 @@ class AppConfigController extends Controller
                 'credit_card_payments_enabled',
                 'bank_payments_enabled',
                 'go_cardless_enabled',
-                'go_cardless_environment',
                 'go_cardless_access_token',
                 'go_cardless_currency_code',
                 'stripe_enabled',

@@ -15,7 +15,6 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -60,25 +59,18 @@ class BillingController extends Controller
         $accountDetails = $this->accountController->getAccountDetails(get_user()->account_id);
         $billingDetails = $this->getAccountBillingDetails();
         $invoices = $this->getInvoices();
-        $invoices = $this->paginate($invoices, 5, false, ['path' => '/portal/billing/invoices']);
+        $invoices = $this->paginate($invoices, 5, ['path' => '/portal/billing/invoices']);
         $transactions = $this->getTransactions();
-        $transactions = $this->paginate($transactions, 5, false, ['path' => '/portal/billing/transaction']);
+        $transactions = $this->paginate($transactions, 5, ['path' => '/portal/billing/transaction']);
         $paymentMethods = $this->getPaymentMethods();
 
         $historicalUsage = $this->getHistoricalUsage();
-        $policyDetails = $this->getPolicyDetails();
         $currentUsage = $historicalUsage ? $historicalUsage[0] : [];
-        $calculatedCap = $policyDetails->policy_cap_in_gigabytes
-            + round($policyDetails->rollover_available_in_bytes / 1000 ** 3, 2)
-            + round($policyDetails->purchased_top_off_total_in_bytes / 1000 ** 3, 2);
 
         $values = [
             'amount_due' => $billingDetails->balance_due,
             'next_bill_date' => $billingDetails->next_bill_date,
             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
-            'total_balance' => $billingDetails->total_balance,
-            'available_funds' => $billingDetails->available_funds,
-            'payment_past_due' => $this->isPaymentPastDue(),
             'balance_minus_funds' => bcsub($billingDetails->total_balance, $billingDetails->available_funds, 2),
             'currentUsage' => $currentUsage,
             'account_id' => get_user()->account_id,
@@ -174,8 +166,6 @@ class BillingController extends Controller
                     'secret',
                     'key',
                     'additionalPaymentInformation',
-                    'invoices',
-                    'enabledPrimaryCreditCardProcessor',
                     'dateToday'
                 )
             );
@@ -199,7 +189,7 @@ class BillingController extends Controller
         switch ($request->input('payment_method')) {
             case 'new_card':
                 try {
-                    $result = $this->payWithNewTokenizedCreditCard($request);
+                    $this->payWithNewTokenizedCreditCard($request);
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -208,7 +198,7 @@ class BillingController extends Controller
                 break;
             default:
                 try {
-                    $result = $this->payWithExistingPaymentMethod($request);
+                    $this->payWithExistingPaymentMethod($request);
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -218,13 +208,10 @@ class BillingController extends Controller
         }
 
         $this->clearBillingCache();
-        if ($result->success == true) {
-            return redirect()
-                ->action([BillingController::class, 'index'])
-                ->with('success', utrans('billing.paymentWasSuccessful'));
-        } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailed'));
-        }
+
+        return redirect()
+            ->action([BillingController::class, 'index'])
+            ->with('success', utrans('billing.paymentWasSuccessful'));
     }
 
     /**
@@ -239,7 +226,7 @@ class BillingController extends Controller
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
-                    return redirect()->back()->withErrors($e->getMessage())->withInput();
+                    return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
                 }
                 break;
             case 'paypal':
@@ -261,7 +248,7 @@ class BillingController extends Controller
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
-                    return redirect()->back()->withErrors($e->getMessage())->withInput();
+                    return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
                 }
                 break;
         }
@@ -272,7 +259,11 @@ class BillingController extends Controller
                 ->action([BillingController::class, 'index'])
                 ->with('success', utrans('billing.paymentWasSuccessful'));
         } else {
-            return redirect()->back()->withErrors(utrans('errors.paymentFailed', ['error' => $result->message], $request))->withInput();
+            $error = trim((string) ($result->message ?? '')) === ''
+                ? utrans('errors.paymentFailedNoReason', [], $request)
+                : utrans('errors.paymentFailed', ['error' => $result->message], $request);
+
+            return redirect()->back()->withErrors($error)->withInput($request->except(['cc-number', 'cvc']));
         }
     }
 
@@ -292,7 +283,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.creditCardDeleted'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToDeletePaymentMethod'));
                 }
             }
         }
@@ -326,7 +319,9 @@ class BillingController extends Controller
                         ->action([BillingController::class, 'index'])
                         ->with('success', utrans('billing.autoPayEnabled'));
                 } catch (Exception $e) {
-                    //
+                    Log::error($e->getMessage());
+
+                    return redirect()->back()->withErrors(utrans('errors.failedToToggleAutoPay'));
                 }
             }
         }
@@ -341,7 +336,6 @@ class BillingController extends Controller
     {
         $billingDetails = $this->getAccountBillingDetails();
         $systemSettings = SystemSetting::first();
-        $date = Carbon::now(config('app.timezone'))->format('Y-m-d');
 
         switch ($type) {
             case 'credit_card':
@@ -354,7 +348,6 @@ class BillingController extends Controller
                         'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                         'next_bill_date' => $billingDetails->next_bill_date,
                         'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                        'date' => $date,
                     ]);
                 } else {
                     return view(
@@ -363,7 +356,6 @@ class BillingController extends Controller
                             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                             'next_bill_date' => $billingDetails->next_bill_date,
                             'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                            'date' => $date,
                         ]
                     );
                 }
@@ -380,7 +372,6 @@ class BillingController extends Controller
                             'next_bill_amount' => $billingDetails->next_recurring_charge_amount,
                             'next_bill_date' => $billingDetails->next_bill_date,
                             'transaction_currency' => $systemSettings->transaction_currency ?? 'USD',
-                            'date' => $date,
                         ]
                     );
                 }
@@ -432,7 +423,7 @@ class BillingController extends Controller
         try {
             $card = $this->createCreditCardObjectFromRequest($request);
         } catch (Exception $e) {
-            return redirect()->back()->withErrors($e->getMessage())->withInput();
+            return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['cc-number', 'cvc']));
         }
 
         try {
@@ -442,7 +433,7 @@ class BillingController extends Controller
                 (bool)$request->input('auto')
             );
         } catch (Exception $e) {
-            return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput($request->except(['cc-number', 'cvc']));
         }
 
         unset($card);
@@ -462,11 +453,7 @@ class BillingController extends Controller
             return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput();
         }
 
-        try {
-            $bankAccount = $this->createBankAccountObjectFromRequest($request);
-        } catch (Exception $e) {
-            return redirect()->back()->withErrors($e->getMessage())->withInput();
-        }
+        $bankAccount = $this->createBankAccountObjectFromRequest($request);
 
         try {
             $address = [
@@ -553,7 +540,7 @@ class BillingController extends Controller
                 return $result;
             }
             // Otherwise card save failed - throw exception (status quo)
-            throw new InvalidArgumentException(utrans('errors.paymentFailed'));
+            throw new InvalidArgumentException(utrans('errors.paymentFailedNoReason'));
         }
 
         unset($creditCard);
@@ -586,7 +573,7 @@ class BillingController extends Controller
         }
 
         if ($result->success !== true) {
-            throw new InvalidArgumentException(utrans('errors.paymentFailed'));
+            throw new InvalidArgumentException(utrans('errors.paymentFailedNoReason'));
         }
 
         unset($creditCard);
@@ -719,27 +706,6 @@ class BillingController extends Controller
     }
 
     /**
-     * Check if the payment is past due
-     */
-    private function isPaymentPastDue(): bool
-    {
-        $invoices = $this->getInvoices();
-        $now = Carbon::now(config('app.timezone'));
-
-        foreach ($invoices as $invoice) {
-            if ($invoice->remaining_due <= 0) {
-                continue;
-            }
-            $invoiceDueDate = new Carbon($invoice->due_date);
-            if ($invoiceDueDate->lte($now)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * Generate a formatted list of payment methods for the make payment page
      */
     private function generatePaymentMethodListForPaymentPage(): array
@@ -823,9 +789,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
-            throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
-        }
+        $this->assertExpirationDateIsUsable($year, $month);
 
         return new CreditCard([
             'name' => $request->input('name'),
@@ -842,6 +806,25 @@ class BillingController extends Controller
     }
 
     /**
+     * Refuse an expiry date that is malformed or already in the past, saying which.
+     *
+     * @throws InvalidArgumentException
+     */
+    private function assertExpirationDateIsUsable($year, $month): void
+    {
+        if (CreditCardValidator::validDate($year, $month)['valid'] === true) {
+            return;
+        }
+
+        $isWellFormed = ctype_digit((string) $year) && strlen((string) $year) === 4
+            && ctype_digit((string) $month) && (int) $month >= 1 && (int) $month <= 12;
+
+        throw new InvalidArgumentException(
+            utrans($isWellFormed ? 'errors.creditCardExpired' : 'errors.invalidExpirationDate')
+        );
+    }
+
+    /**
      * Create a tokenized credit card object from a request
      */
     private function createTokenizedCreditCardObjectFromRequest($request): TokenizedCreditCard
@@ -850,9 +833,7 @@ class BillingController extends Controller
             $request->input('expirationDate')
         );
 
-        if (!CreditCardValidator::validDate($year, $month)) {
-            throw new InvalidArgumentException(utrans('errors.invalidExpirationDate'));
-        }
+        $this->assertExpirationDateIsUsable($year, $month);
 
         return new TokenizedCreditCard([
             'customer_id' => $request->input('customerId'),
@@ -909,25 +890,6 @@ class BillingController extends Controller
     }
 
     /**
-     * Get cached usage based billing policy details. Cache is lower on this one in case service is changed.
-     */
-    private function getPolicyDetails(): mixed
-    {
-        if (!Cache::tags('usage_based_billing_policy_details')->has(get_user()->account_id)) {
-            $policyDetails = $this->frameworkDataUsageController->getUsageBasedBillingPolicyDetails(
-                get_user()->account_id
-            );
-            Cache::tags('usage_based_billing_policy_details')->put(
-                get_user()->account_id,
-                $policyDetails,
-                Carbon::now()->addMinutes(10)
-            );
-        }
-
-        return Cache::tags('usage_based_billing_policy_details')->get(get_user()->account_id);
-    }
-
-    /**
      * Get cached historical data usage
      */
     private function getHistoricalUsage(): mixed
@@ -973,12 +935,8 @@ class BillingController extends Controller
         return $formattedData;
     }
 
-    private function paginate($items, $perPage, $setDefaultOption = true, $options = [])
+    private function paginate($items, $perPage, $options)
     {
-        if ($setDefaultOption) {
-            $options = ['path' => request()->url(), 'query' => request()->query()];
-        }
-
         $requestUrl = $this->cleanUrl(request()->url());
 
         if (isset($options['path']) && $_SERVER['HTTP_HOST'] . $options['path'] == $requestUrl) {

@@ -49,6 +49,6 @@ class FormattingService
 
         $formattedMonth = utrans('months.'.$carbon->month);
 
-        return "$formattedMonth {$carbon->day}, {$carbon->year} {$carbon->hour}:{$carbon->minute}";
+        return "$formattedMonth {$carbon->day}, {$carbon->year} {$carbon->hour}:{$carbon->format('i')}";
     }
 }
