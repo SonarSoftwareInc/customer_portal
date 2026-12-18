@@ -35,12 +35,14 @@
     ],
     "require-dev": {
         "mockery/mockery": "^1.4.4",
-        "phpunit/phpunit": "^10.0",
+        "phpunit/phpunit": "^10.5",
         "filp/whoops": "^2.8",
         "fakerphp/faker": "^1.9.1",
         "nunomaduro/collision": "^7.0",
         "spatie/laravel-ignition": "^2.0",
-        "nunomaduro/larastan": "^2.6"
+        "nunomaduro/larastan": "^2.6",
+        "pestphp/pest": "^2.36",
+        "pestphp/pest-plugin-laravel": "^2.4"
     },
     "autoload": {
         "classmap": [
@@ -82,7 +84,8 @@
     "config": {
         "preferred-install": "dist",
         "allow-plugins": {
-            "kylekatarnls/update-helper": true
+            "kylekatarnls/update-helper": true,
+            "pestphp/pest-plugin": true
         }
     },
     "prefer-stable": true,

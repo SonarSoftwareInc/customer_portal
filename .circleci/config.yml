@@ -7,6 +7,54 @@ references:
       at: *workspace_root
 
 jobs:
+  # Tests run in GitHub Actions (.github/workflows/tests.yml), not here. On
+  # master this job waits for that run's "Tests passed" check on the commit
+  # being built and fails unless it succeeded, so an image is never built from a
+  # master that fails its tests. Other branches are not gated.
+  require_passing_tests:
+    docker:
+      - image: cimg/base:current-22.04
+
+    steps:
+      - run:
+          name: Wait for the GitHub Actions tests on this commit
+          command: |
+            if [ "${CIRCLE_BRANCH}" != "master" ]; then
+              echo "Not master; skipping the test gate."
+              exit 0
+            fi
+
+            url="https://api.github.com/repos/${CIRCLE_PROJECT_USERNAME}/${CIRCLE_PROJECT_REPONAME}/commits/${CIRCLE_SHA1}/check-runs?check_name=Tests%20passed"
+            # The repository is public, so no token is needed. Set GITHUB_TOKEN
+            # in the project settings if anonymous requests get rate limited.
+            auth=()
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+              auth=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+            fi
+
+            # Up to 30 minutes, checking every 30 seconds.
+            for attempt in $(seq 1 60); do
+              response="$(curl -fsS "${auth[@]}" -H "Accept: application/vnd.github+json" "$url" || echo '{}')"
+              latest="$(echo "$response" | jq -c '[.check_runs // [] | .[] ] | sort_by(.started_at) | last')"
+              status="$(echo "$latest" | jq -r '.status // "missing"')"
+              conclusion="$(echo "$latest" | jq -r '.conclusion // "none"')"
+              echo "Attempt ${attempt}: status=${status} conclusion=${conclusion}"
+
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "Tests passed: $(echo "$latest" | jq -r '.html_url')"
+                  exit 0
+                fi
+                echo "Tests did not pass (${conclusion}): $(echo "$latest" | jq -r '.html_url')"
+                exit 1
+              fi
+              sleep 30
+            done
+
+            echo "No finished \"Tests passed\" check was found for ${CIRCLE_SHA1}."
+            echo "Run the \"tests\" workflow for master in GitHub Actions, then rerun this job."
+            exit 1
+
   build:
     docker:
       - image: cimg/base:current-22.04
@@ -74,7 +122,10 @@ jobs:
 workflows:
   build_and_deploy_master:
     jobs:
-      - build
+      - require_passing_tests
+      - build:
+          requires:
+            - require_passing_tests
       - hold:
           type: approval
           requires:
