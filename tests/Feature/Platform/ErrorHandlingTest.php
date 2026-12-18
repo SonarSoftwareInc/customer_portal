@@ -63,7 +63,7 @@ describe('an unexpected error with APP_DEBUG off', function () {
     it('explains a Sonar API permission failure instead of the raw message', function () {
         $this->get('/__platform/api-permissions')
             ->assertStatus(500)
-            ->assertSee(trans('errors.apiPermissionsFailure'))
+            ->assertSee(trans('errors.apiPermissionsFailure'), false)
             ->assertDontSee('You are not authorized to perform that action');
     });
 
