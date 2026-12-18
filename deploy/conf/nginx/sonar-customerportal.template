@@ -37,10 +37,17 @@ server {
         try_files $uri $uri/ /index.php?q=$uri&$args;
     }
 
-    location ~ ^/.+\.php(/|$) {
+    # Laravel routes every request through public/index.php, so it is the only
+    # file PHP-FPM may run. Any other .php file under public/, such as one
+    # written to an upload folder, gets a 404 instead of being executed.
+    location = /index.php {
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         client_max_body_size 8M;
+    }
+
+    location ~* \.php(/|$) {
+        return 404;
     }
 }
