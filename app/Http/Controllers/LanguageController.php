@@ -21,6 +21,6 @@ class LanguageController extends Controller
 
         return response()->json([
             'success' => true,
-        ])->cookie('language', $language, 31536000);
+        ])->cookie('language', $language, 525600);
     }
 }

@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
-use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class TestSmtpCredentials extends Command
 {
@@ -33,13 +33,13 @@ class TestSmtpCredentials extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): void
+    public function handle(): int
     {
         $email = $this->argument('email');
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $this->error($email.' is not a valid email address.');
 
-            return;
+            return self::FAILURE;
         }
 
         try {
@@ -50,8 +50,12 @@ class TestSmtpCredentials extends Command
             });
 
             $this->info("Test email to $email sent.");
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->error('Test email failed with the following: '.$e->getMessage());
+
+            return self::FAILURE;
         }
+
+        return self::SUCCESS;
     }
 }

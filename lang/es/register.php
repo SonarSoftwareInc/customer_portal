@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'registrationDescription' => 'Vamos a buscar tu dirección de correo electrónico y encontrar tu cuenta. Por favor ingresa la dirección de correo electrónico donde recibes tu factura a continuación.',
     'email' => 'Dirección de Correo Electrónico',
     'back' => 'Volver a la página de inicio de sesión',
     'creationDescription' => '¡Vamos a crear tu cuenta! Ingresa tu dirección de correo electrónico para la verificación, luego elige un nombre de usuario y una contraseña para tu cuenta, y nos aseguraremos de que estén disponibles.',

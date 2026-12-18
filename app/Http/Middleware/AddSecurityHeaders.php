@@ -11,7 +11,7 @@ class AddSecurityHeaders
     {
         $response = $next($request);
         $response->header('X-Content-Type-Options', 'nosniff', true);
-        $response->header('Strict-Transport-Security', 'max-age', true);
+        $response->header('Strict-Transport-Security', 'max-age=31536000', true);
 
         return $response;
     }

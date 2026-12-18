@@ -14,7 +14,7 @@ class PortalAuth
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->session()->get('authenticated') !== true) {
-            return redirect('/')->withError(utrans('errors.notAuthenticated', [], $request));
+            return redirect('/')->withErrors(utrans('errors.notAuthenticated', [], $request));
         }
 
         return $next($request);

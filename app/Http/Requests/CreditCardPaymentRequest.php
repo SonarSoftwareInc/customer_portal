@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Request;
 
 class CreditCardPaymentRequest extends FormRequest
 {
@@ -20,6 +19,9 @@ class CreditCardPaymentRequest extends FormRequest
      */
     public function rules(): array
     {
+        //The card fields are still posted, hidden, when the customer pays with something other than a new card
+        $payingWithNewCard = in_array($this->input('payment_method'), [null, 'new_card'], true);
+
         return [
             'cc-number' => 'required_if:payment_method,new_card', //this can contain spaces
             'name' => 'required_if:payment_method,new_card',
@@ -31,7 +33,18 @@ class CreditCardPaymentRequest extends FormRequest
             'city' => 'required_if:payment_method,new_card',
             'state' => 'required_if:payment_method,new_card',
             'zip' => 'required_if:payment_method,new_card',
-            'cvc' => 'required_if:payment_method,new_card',
+            'cvc' => 'required_if:payment_method,new_card'.($payingWithNewCard ? '|nullable|digits_between:3,4' : ''),
+        ];
+    }
+
+    /**
+     * Get the error messages for the defined validation rules.
+     */
+    public function messages(): array
+    {
+        return [
+            'cvc.numeric' => utrans('errors.invalidSecurityCode'),
+            'cvc.digits_between' => utrans('errors.invalidSecurityCode'),
         ];
     }
 }

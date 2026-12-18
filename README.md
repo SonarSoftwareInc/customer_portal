@@ -139,3 +139,37 @@ Try removing the created storage volume by executing `sudo docker volume rm cust
 ## Customizing the portal
 
 This portal is built using [Laravel](https://laravel.com/). You are welcome to fork and modify this repository for your own needs! Do not attempt to customize the files inside the existing Docker container, as they will be automatically overwritten during upgrade. If you need help customizing this portal beyond what is currently available, we recommend [Solutions4Ebiz](https://www.solutions4ebiz.com/) & [SBRConsulting](https://www.sbrconsulting-llc.com/) as experienced third party developers.
+
+## Running the tests
+
+There are two suites. Both run in GitHub Actions on every pull request that is ready for review and on every push to `master` (see `.github/workflows/tests.yml`), and neither needs a Sonar instance or any credentials.
+
+**PHP tests** use [Pest](https://pestphp.com) and live in `tests/`. They need PHP 8.2 or newer with the `pdo_sqlite` extension, and Node 20 or newer:
+
+```bash
+composer install
+vendor/bin/pest
+```
+
+Tests in `tests/Unit` are plain PHP with no framework. Tests in `tests/Feature` boot Laravel and get a freshly migrated in-memory database and a fake Sonar API (`e2e/stub/`, which is why Node is needed) that serves made-up data. A test changes what Sonar returns with `sonar()->respondWith(...)` or `sonar()->failWith(...)`; see `tests/Feature/SonarApiFakeTest.php` for examples. `vendor/bin/pest --coverage` reports line coverage and needs the `pcov` or `xdebug` extension.
+
+If your PHP is missing an extension, `tests/docker/pest.sh` runs Pest in a Docker container instead and takes the same arguments.
+
+**End-to-end tests** use [Playwright](https://playwright.dev) and live in `e2e/`. Playwright starts the portal on PHP's built-in web server and points it at a fake Sonar API (`e2e/stub/`) that serves made-up data, then drives a real browser against it. They need Node 20 or newer, and PHP with the `pdo_sqlite` and `bcmath` extensions:
+
+```bash
+composer install
+cd e2e
+npm ci
+npx playwright install chromium
+npm test
+```
+
+If your PHP is missing an extension, `E2E_PHP_DOCKER=1 npm test` runs the portal's PHP in a Docker container instead. `npm run test:ui` opens Playwright's interactive runner, and `npm run report` shows the report of the last run. When a page calls a Sonar API endpoint the fake API does not know yet, add the endpoint to `e2e/stub/server.mjs` and its data to `e2e/stub/fixtures.mjs`.
+
+A few things worth knowing about the end-to-end suite:
+
+- The registration tests need working DNS, because the portal checks that an email address's domain can receive mail. Without it they are skipped, not failed.
+- Emails are written to `e2e/.runtime/portal.log` instead of being sent; the tests read one-time links from there.
+- The settings page is unlocked with the key the start script writes to `e2e/.runtime/settings-key`.
+- `e2e/support/known-problems.ts` lists the browser errors the smoke tests tolerate, each with a skipped test describing the fix. Remove the entry when the problem is fixed.
