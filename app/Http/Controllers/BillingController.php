@@ -507,8 +507,6 @@ class BillingController extends Controller
             throw new Exception(utrans('billing.paymentFailedTryAnother'));
         }
 
-        Log::info(json_encode($result));
-
         return $result;
     }
 
