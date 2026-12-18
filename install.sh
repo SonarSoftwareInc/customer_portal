@@ -105,6 +105,13 @@ if ! [ -x "$(command -v lsof)" ]; then
     apt-get install -y lsof
 fi
 
+# curl can also be missing, and the wait for the portal to answer on port 80
+# before the Let's Encrypt renewal method is switched needs it.
+if [ "$SKIP_CERTBOT" != true ] && ! [ -x "$(command -v curl)" ]; then
+    apt-get update
+    apt-get install -y curl
+fi
+
 # With --skip-certbot the self-signed certificate is made with openssl.
 if [ "$SKIP_CERTBOT" = true ] && ! [ -x "$(command -v openssl)" ]; then
     apt-get update
@@ -326,10 +333,6 @@ fi
 
 $COMPOSE up -d --remove-orphans
 
-until [ "`docker inspect -f {{.State.Running}} sonar-customerportal`"=="true" ]; do
-    sleep 0.1;
-done;
-
 if [ "$SKIP_CERTBOT" = true ]; then
     echo "### HTTPS is left to your proxy. Have it connect to this server over HTTPS on port 443, not port 80:"
     echo "### the portal redirects port 80 to HTTPS, so requests would loop. Let nothing but the proxy reach"
@@ -337,14 +340,39 @@ if [ "$SKIP_CERTBOT" = true ]; then
     echo "### portal's certificate."
     echo
 else
-    echo "### Reconfiguring renewal method to webroot..."
+    # The portal's nginx starts only after its startup scripts finish. Wait until
+    # it answers on port 80, where it serves Let's Encrypt's challenge files from
+    # /var/www/certbot. curl prints the HTTP status code, or 000 while nothing answers.
+    echo "### Waiting for the portal to answer on port 80..."
+    deadline=$((SECONDS + 300))
+    until [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $NGINX_HOST" \
+            http://127.0.0.1/.well-known/acme-challenge/) == [1-5][0-9][0-9] ]]; do
+        if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "### The portal did not answer on port 80 within 5 minutes. See: sudo $COMPOSE logs app"
+            exit 1
+        fi
+        sleep 1
+    done
 
-    $COMPOSE run --rm \
+    echo "### Switching certificate renewal to the webroot method..."
+
+    # certonly would issue a second certificate here, and Let's Encrypt allows only
+    # 5 a week for the same domain. reconfigure saves the new method after a test
+    # renewal against Let's Encrypt's staging server, whose certificates are not
+    # kept and do not count toward that limit.
+    if ! $COMPOSE run --rm \
         --entrypoint "\
-          certbot certonly --webroot \
-            -d $NGINX_HOST \
-            -w /var/www/certbot \
-            --force-renewal" certbot
+          certbot reconfigure \
+            --cert-name $NGINX_HOST \
+            --webroot \
+            -w /var/www/certbot" certbot; then
+        echo "### The certificate for $NGINX_HOST was issued, but it is still set to renew with certbot's own web server,"
+        echo "### which cannot work now that the portal holds port 80. Once the portal answers on port 80, run this to"
+        echo "### renew through the portal instead:"
+        echo "###   sudo $COMPOSE run --rm --entrypoint \"certbot reconfigure --cert-name $NGINX_HOST --webroot -w /var/www/certbot\" certbot"
+        echo "### Running install.sh again would request another certificate."
+        exit 1
+    fi
     echo
 fi
 

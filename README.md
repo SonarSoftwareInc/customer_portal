@@ -175,6 +175,10 @@ If you get the following error during setup:
 
 Try removing the created storage volume by executing `sudo docker volume rm customer_portal_storage` and rerunning the installation script.
 
+Each run of the installation script requests a new Let's Encrypt certificate for your domain, and Let's Encrypt issues at most 5 certificates for the same domain in a week. If certbot stops the installation with a "too many certificates already issued" error, wait until the time given in the error and run the script again.
+
+If the script stops after `### Switching certificate renewal to the webroot method...`, your certificate was issued but is not yet set to renew through the portal. Run the `certbot reconfigure` command the script prints instead of running the whole script again, which would request another certificate.
+
 ## Customizing the portal
 
 This portal is built using [Laravel](https://laravel.com/). You are welcome to fork and modify this repository for your own needs! Do not attempt to customize the files inside the existing Docker container, as they will be automatically overwritten during upgrade. If you need help customizing this portal beyond what is currently available, we recommend [Solutions4Ebiz](https://www.solutions4ebiz.com/) & [SBRConsulting](https://www.sbrconsulting-llc.com/) as experienced third party developers.
