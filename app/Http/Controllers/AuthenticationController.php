@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\ContactCredentialVersion;
 use App\CreationToken;
 use App\Http\Requests\AccountCreationRequest;
 use App\Http\Requests\AuthenticationRequest;
@@ -68,6 +69,10 @@ class AuthenticationController extends Controller
             $request->session()->regenerate();
             $request->session()->put('authenticated', true);
             $request->session()->put('user', $result);
+            $request->session()->put(
+                ContactCredentialVersion::SESSION_KEY,
+                ContactCredentialVersion::current((int) $result->contact_id)
+            );
         } catch (AuthenticationException $e) {
             $this->incrementThrottleValue('login', $this->generateLoginThrottleHash($request));
             $request->session()->forget('authenticated');
@@ -380,6 +385,8 @@ class AuthenticationController extends Controller
             Log::error($e);
             return redirect()->back()->withErrors(utrans('errors.failedToResetPassword', [], $request));
         }
+
+        ContactCredentialVersion::bump((int) $passwordReset->contact_id);
 
         $passwordReset->delete();
 

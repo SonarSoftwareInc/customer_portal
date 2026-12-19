@@ -1,0 +1,46 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A counter per contact that goes up each time the contact's password is changed or reset through the portal.
+ * Each session keeps the value it saw at login, and PortalAuth ends a session whose value is out of date.
+ *
+ * A contact without a row is at version 0, as is a session that logged in before the counter existed, so
+ * nobody is logged out until a password actually changes.
+ */
+class ContactCredentialVersion extends Model
+{
+    /**
+     * Where a session keeps the version it was logged in with.
+     */
+    public const SESSION_KEY = 'credential_version';
+
+    protected $primaryKey = 'contact_id';
+
+    public $incrementing = false;
+
+    protected $fillable = [
+        'contact_id',
+    ];
+
+    /**
+     * The current version for a contact.
+     */
+    public static function current(int $contactId): int
+    {
+        return (int) static::whereKey($contactId)->value('version');
+    }
+
+    /**
+     * Record a password change for a contact and return the new version.
+     */
+    public static function bump(int $contactId): int
+    {
+        static::firstOrCreate(['contact_id' => $contactId])->increment('version');
+
+        return static::current($contactId);
+    }
+}

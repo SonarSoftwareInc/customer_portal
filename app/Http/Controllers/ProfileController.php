@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\ContactCredentialVersion;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\PasswordPolicy;
@@ -129,6 +130,12 @@ class ProfileController extends Controller
         } catch (Exception $e) {
             return redirect()->back()->withErrors($e->getMessage());
         }
+
+        // Ends the contact's other sessions; this one moves to the new version and stays logged in.
+        $request->session()->put(
+            ContactCredentialVersion::SESSION_KEY,
+            ContactCredentialVersion::bump((int) get_user()->contact_id)
+        );
 
         return redirect()
             ->action([\App\Http\Controllers\ProfileController::class, 'show'])
