@@ -109,11 +109,19 @@ class BillingController extends Controller
     public function getInvoicePdf($invoiceID): mixed
     {
         try {
-            $data = $this->accountBillingController->getInvoicePdf(get_user()->account_id, $invoiceID);
+            $isOnAccount = $this->isInvoiceOnAccount($invoiceID);
+            $data = $isOnAccount
+                ? $this->accountBillingController->getInvoicePdf(get_user()->account_id, $invoiceID)
+                : null;
         } catch (Exception $e) {
             Log::error($e->getMessage());
 
             return redirect()->back()->withErrors(utrans('errors.failedToDownloadInvoice'));
+        }
+
+        // Outside the try, which would turn the 404 into a redirect.
+        if (! $isOnAccount) {
+            abort(404);
         }
 
         return response()->make(base64_decode($data->base64), 200, [
@@ -637,6 +645,21 @@ class BillingController extends Controller
         }
 
         return Cache::tags('billing.invoices')->get(get_user()->account_id);
+    }
+
+    /**
+     * Whether an invoice is one the portal lists for this account: on the
+     * billing page, or as outstanding on the make payment page.
+     */
+    private function isInvoiceOnAccount($invoiceID): bool
+    {
+        if (! ctype_digit((string) $invoiceID)) {
+            return false;
+        }
+
+        $isListed = fn ($invoices) => collect($invoices)->contains(fn ($invoice) => (int) $invoice->id === (int) $invoiceID);
+
+        return $isListed($this->getInvoices()) || $isListed($this->getOutstandingAccountInvoices());
     }
 
     /**
