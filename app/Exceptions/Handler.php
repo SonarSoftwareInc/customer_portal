@@ -53,6 +53,15 @@ class Handler extends ExceptionHandler
         'cc-number',
         'cvc',
         'account_number',
+        'routing_number',
+        'routing_number_canadian',
+        'institution_number',
+        'transit_number',
+        'key',
+        'mail_password',
+        'stripe_private_api_key',
+        'paypal_api_client_secret',
+        'go_cardless_access_token',
     ];
 
     /**

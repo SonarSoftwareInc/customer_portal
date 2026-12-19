@@ -151,6 +151,40 @@ describe('a failed validation', function () {
             ->assertSessionMissing('_old_input.account_number');
     });
 
+    it('does not send back bank routing numbers', function () {
+        $this->from('/portal/billing/payment_methods/bank/create')
+            ->post('/__platform/validate', [
+                'email' => 'ada@example.com',
+                'routing_number' => '021000021',
+                'routing_number_canadian' => '000101234',
+                'institution_number' => '001',
+                'transit_number' => '01234',
+            ])
+            ->assertSessionHasInput('email', 'ada@example.com')
+            ->assertSessionMissing('_old_input.routing_number')
+            ->assertSessionMissing('_old_input.routing_number_canadian')
+            ->assertSessionMissing('_old_input.institution_number')
+            ->assertSessionMissing('_old_input.transit_number');
+    });
+
+    it('does not send back the settings key or the payment and mail credentials', function () {
+        $this->from('/settings')
+            ->post('/__platform/validate', [
+                'email' => 'ada@example.com',
+                'key' => 'settings-key',
+                'mail_password' => 'mail-secret',
+                'stripe_private_api_key' => 'stripe-secret',
+                'paypal_api_client_secret' => 'paypal-secret',
+                'go_cardless_access_token' => 'gocardless-secret',
+            ])
+            ->assertSessionHasInput('email', 'ada@example.com')
+            ->assertSessionMissing('_old_input.key')
+            ->assertSessionMissing('_old_input.mail_password')
+            ->assertSessionMissing('_old_input.stripe_private_api_key')
+            ->assertSessionMissing('_old_input.paypal_api_client_secret')
+            ->assertSessionMissing('_old_input.go_cardless_access_token');
+    });
+
     it('answers a JSON client with 422 and the errors', function () {
         $this->postJson('/__platform/validate', [])->assertStatus(422)->assertJsonValidationErrors('name');
     });
