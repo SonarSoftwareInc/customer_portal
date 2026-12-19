@@ -16,7 +16,10 @@
             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="sidebarIcon">
                <a href="/portal/profile" class="dropdown-item">{{utrans("nav.profile")}}</a>
                <hr class="dropdown-divider">
-               <a href="/logout" class="dropdown-item">{{utrans("nav.logOut")}}</a>
+               <form method="POST" action="/logout">
+                  @csrf
+                  <button type="submit" class="dropdown-item">{{utrans("nav.logOut")}}</button>
+               </form>
             </div>
          </div>
       </div>
@@ -59,8 +62,11 @@
                   <i class="fe fe-users"></i> {{utrans("nav.profile")}}</a>
             </li>
             <li class="nav-item">
-               <a class="nav-link" href="/logout">
-                  <i class="fe fe-log-out"></i> {{utrans("nav.logOut")}}</a>
+               <form method="POST" action="/logout">
+                  @csrf
+                  <button type="submit" class="nav-link w-100 text-left border-0 bg-transparent">
+                     <i class="fe fe-log-out"></i> {{utrans("nav.logOut")}}</button>
+               </form>
             </li>
             @if(str_contains(Route::getCurrentRoute()->uri(),"settings"))
             <li class="nav-item">
@@ -80,7 +86,10 @@
                <div id="sidebarDropup" class="dropdown-menu" aria-labelledby="sidebarIconCopy">
                   <a href="/portal/profile" class="dropdown-item">{{utrans("nav.profile")}}</a>
                   <hr class="dropdown-divider">
-                  <a href="/logout" class="dropdown-item">{{utrans("nav.logOut")}}</a>
+                  <form method="POST" action="/logout">
+                     @csrf
+                     <button type="submit" class="dropdown-item">{{utrans("nav.logOut")}}</button>
+                  </form>
                </div>
             </div>
          </div>

@@ -71,7 +71,6 @@ it('leaves only the login, registration, reset, language, logout and settings ro
     expect($open)->toBe([
         'GET /',
         'GET create/{token}',
-        'GET logout',
         'GET register',
         'GET reset',
         'GET reset/{token}',
@@ -80,6 +79,7 @@ it('leaves only the login, registration, reset, language, logout and settings ro
         'POST /',
         'POST create/{token}',
         'POST language',
+        'POST logout',
         'POST register',
         'POST reset',
         'POST reset/{token}',

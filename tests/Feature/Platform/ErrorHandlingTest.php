@@ -31,7 +31,7 @@ describe('a page that does not exist', function () {
     });
 
     it('answers 405 for a method the route does not support', function () {
-        $this->post('/logout')->assertStatus(405)->assertDontSee(base_path());
+        $this->get('/logout')->assertStatus(405)->assertDontSee(base_path());
     });
 });
 

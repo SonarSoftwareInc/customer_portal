@@ -202,7 +202,7 @@ describe('login throttling', function () {
 describe('logging out', function () {
     it('ends the session and returns to the login page', function () {
         $this->withSession(customerSession())
-            ->get('/logout')
+            ->post('/logout')
             ->assertRedirect('/')
             ->assertSessionMissing('authenticated')
             ->assertSessionMissing('user');
@@ -211,6 +211,33 @@ describe('logging out', function () {
     });
 
     it('sends a guest to the login page', function () {
-        $this->get('/logout')->assertRedirect('/');
+        $this->post('/logout')->assertRedirect('/');
+    });
+
+    it('does not end the session on a GET request', function () {
+        $this->withSession(customerSession())
+            ->get('/logout')
+            ->assertStatus(405)
+            ->assertSessionHas('authenticated', true);
+    });
+
+    it('is offered in the sidebar only as forms that post the session token', function () {
+        config(['customer_portal.ticketing_enabled' => true]);
+
+        $html = $this->withSession(customerSession())->get('/portal/tickets/create')->assertOk()->getContent();
+
+        $document = new DOMDocument();
+        @$document->loadHTML($html);
+        $xpath = new DOMXPath($document);
+
+        $forms = $xpath->query('//form[@action="/logout"]');
+        expect($forms)->toHaveCount(3)
+            ->and($xpath->query('//a[contains(@href, "logout")]'))->toHaveCount(0);
+
+        foreach ($forms as $form) {
+            expect(strtoupper($form->getAttribute('method')))->toBe('POST')
+                ->and($xpath->query('.//input[@name="_token"]', $form)->item(0)?->getAttribute('value'))->toBe(session()->token())
+                ->and($xpath->query('.//button[@type="submit"]', $form))->toHaveCount(1);
+        }
     });
 });
