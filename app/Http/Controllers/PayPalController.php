@@ -192,7 +192,13 @@ class PayPalController extends Controller
             return null;
         }
 
-        $currency = $sale->getAmount()->getCurrency();
+        /** @var Amount|null $amount The SDK documents it as always set, but it is null if PayPal leaves it out. */
+        $amount = $sale->getAmount();
+        if ($amount === null) {
+            return null;
+        }
+
+        $currency = $amount->getCurrency();
         if (! is_string($currency) || strcasecmp($currency, (string) $this->currency) !== 0) {
             return null;
         }
