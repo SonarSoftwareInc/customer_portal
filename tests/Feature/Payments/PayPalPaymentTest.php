@@ -357,6 +357,23 @@ describe('completing a payment', function () {
         expect(sonar()->requests())->toBe([]);
     });
 
+    it('applies nothing when PayPal reports a completed sale without an amount', function () {
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPayment([
+            'transactions' => [[
+                'amount' => ['total' => '25.50', 'currency' => 'USD'],
+                'related_resources' => [['sale' => ['id' => 'SALE-789', 'state' => 'completed']]],
+            ]],
+        ]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.failedToApplyPaypalPayment'));
+
+        expect(sonar()->requests())->toBe([]);
+    });
+
     it('records a completed sale in the configured currency', function () {
         config(['customer_portal.paypal_currency_code' => 'CAD']);
         paymentsPayPalToken();
