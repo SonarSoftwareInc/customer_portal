@@ -264,4 +264,18 @@ describe('with a saved payment method', function () {
         'Sonar declines' => [fn () => sonar()->respondWith('POST', PAYMENTS_SONAR_SAVED_METHOD_PAYMENT, ['success' => false])],
         'Sonar rejects the request' => [fn () => sonar()->failWith('POST', PAYMENTS_SONAR_SAVED_METHOD_PAYMENT, 422, 'Nope')],
     ]);
+
+    it('does not charge a payment method that is not on the account', function () {
+        // If the portal did send the payment, Sonar would accept it.
+        sonar()->respondWith('POST', PAYMENTS_SONAR_SAVED_METHOD_PAYMENT, ['success' => true]);
+
+        $this->withSession(customerSession())
+            ->from(PAYMENTS_PAGE)
+            ->post(PAYMENTS_TOKENIZED_URL, ['payment_method' => '6999_credit_card', 'amount' => '54.99'])
+            ->assertRedirect(PAYMENTS_PAGE)
+            ->assertSessionMissing('success');
+
+        expect(paymentsErrors())->toBe([__('errors.paymentMethodNotFound')])
+            ->and(paymentsTokenizedSonarWrites())->toBe([]);
+    });
 });
