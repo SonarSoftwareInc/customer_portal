@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A counter per contact that goes up each time the contact's password is changed or reset through the portal.
@@ -48,8 +49,16 @@ class ContactCredentialVersion extends Model
      */
     public static function bump(int $contactId): int
     {
-        static::firstOrCreate(['contact_id' => $contactId])->increment('version');
+        // One statement creates or raises the row, so two changes at once cannot both try to create it, and the
+        // transaction keeps another change from raising it again before this one reads its own value back.
+        return DB::transaction(function () use ($contactId) {
+            static::upsert(
+                [['contact_id' => $contactId, 'version' => 1]],
+                ['contact_id'],
+                ['version' => DB::raw('version + 1')]
+            );
 
-        return static::current($contactId);
+            return static::current($contactId);
+        });
     }
 }

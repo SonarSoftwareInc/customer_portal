@@ -118,6 +118,18 @@ describe('changing the password from the profile page', function () {
             ->assertSee(trans('errors.notAuthenticated'));
     });
 
+    it('logs out the other sessions again on a later change', function () {
+        authLogInNewSession($this);
+        authChangePasswordFromProfile($this);
+        $other = authLogInNewSession($this);
+        authLogInNewSession($this);
+
+        authChangePasswordFromProfile($this)->assertSessionHasNoErrors();
+
+        expect(ContactCredentialVersion::current(SonarApi::CONTACT_ID))->toBe(2);
+        authResumeSession($this, $other)->get('/portal/billing')->assertRedirect('/');
+    });
+
     it('lets the contact log in again afterwards', function () {
         authLogInNewSession($this);
         authChangePasswordFromProfile($this);
