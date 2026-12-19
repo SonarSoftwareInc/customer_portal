@@ -272,6 +272,12 @@ TRIMMED_SONAR_URL=$(echo "$SONAR_URL" | sed 's:/*$::')
 
 # Values are written single-quoted: Docker Compose v2 expands $NAME and drops
 # anything after " #" in unquoted .env values, which would corrupt passwords.
+# .env holds the app key and passwords, so only root may read it: the umask
+# covers a new file, and chmod one left by an earlier run.
+OLD_UMASK=$(umask)
+umask 077
+touch .env
+chmod 600 .env
 cat <<- EOF > ".env"
         APP_KEY='$APP_KEY'
         NGINX_HOST='$NGINX_HOST'
@@ -284,6 +290,7 @@ cat <<- EOF > ".env"
         SKIP_CERTBOT='$SKIP_CERTBOT'
         WUD_ADMIN_PASSWORD='$WUD_ADMIN_PASSWORD'
 EOF
+umask "$OLD_UMASK"
 
 export APP_KEY
 export NGINX_HOST
@@ -463,8 +470,7 @@ else
     echo
 fi
 
-echo "### The app key is: $APP_KEY";
-echo "### Back this up somewhere in case you need it."
+echo "### The app key is saved in .env. Back that file up somewhere safe in case you need it."
 SETTINGS_KEY_COMMAND="/etc/my_init.d/99_init_laravel.sh && cd /var/www/html && setuser www-data php artisan sonar:settingskey"
 if ! docker exec sonar-customerportal sh -c "$SETTINGS_KEY_COMMAND"; then
     echo "### The settings key could not be generated. Once the portal is running (sudo $COMPOSE ps), run:"
