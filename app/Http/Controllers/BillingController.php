@@ -657,7 +657,28 @@ class BillingController extends Controller
             return false;
         }
 
-        $isListed = fn ($invoices) => collect($invoices)->contains(fn ($invoice) => (int) $invoice->id === (int) $invoiceID);
+        $accountId = get_user()->account_id;
+        $listsWereCached = Cache::tags('billing.invoices')->has($accountId)
+            || Cache::tags('billing.outstanding_invoices')->has($accountId);
+
+        if ($this->isInvoiceListed((int) $invoiceID)) {
+            return true;
+        }
+
+        if (! $listsWereCached) {
+            return false;
+        }
+
+        // An invoice issued since the lists were cached is not in them yet.
+        Cache::tags('billing.invoices')->forget($accountId);
+        Cache::tags('billing.outstanding_invoices')->forget($accountId);
+
+        return $this->isInvoiceListed((int) $invoiceID);
+    }
+
+    private function isInvoiceListed(int $invoiceID): bool
+    {
+        $isListed = fn ($invoices) => collect($invoices)->contains(fn ($invoice) => (int) $invoice->id === $invoiceID);
 
         return $isListed($this->getInvoices()) || $isListed($this->getOutstandingAccountInvoices());
     }
