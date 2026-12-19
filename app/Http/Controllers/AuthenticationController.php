@@ -62,17 +62,27 @@ class AuthenticationController extends Controller
         }
         $accountAuthenticationController = new AccountAuthenticationController();
         try {
+            $changeCount = ContactCredentialVersion::changeCount();
             $result = $accountAuthenticationController->authenticateUser(
                 $request->input('username'),
                 $request->input('password')
             );
+            $credentialVersion = ContactCredentialVersion::current((int) $result->contact_id);
+            if (ContactCredentialVersion::changeCount() !== $changeCount) {
+                /*
+                 * A password changed while Sonar was checking this one, so the version just read may be newer than
+                 * the password Sonar accepted. Check the password again: it now has to match the password that
+                 * goes with that version.
+                 */
+                $result = $accountAuthenticationController->authenticateUser(
+                    $request->input('username'),
+                    $request->input('password')
+                );
+            }
             $request->session()->regenerate();
             $request->session()->put('authenticated', true);
             $request->session()->put('user', $result);
-            $request->session()->put(
-                ContactCredentialVersion::SESSION_KEY,
-                ContactCredentialVersion::current((int) $result->contact_id)
-            );
+            $request->session()->put(ContactCredentialVersion::SESSION_KEY, $credentialVersion);
         } catch (AuthenticationException $e) {
             $this->incrementThrottleValue('login', $this->generateLoginThrottleHash($request));
             $request->session()->forget('authenticated');

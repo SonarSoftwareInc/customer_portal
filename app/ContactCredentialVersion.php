@@ -35,6 +35,15 @@ class ContactCredentialVersion extends Model
     }
 
     /**
+     * A number that goes up with every password change of any contact. Comparing it before and after a step
+     * tells whether any password changed in between, without knowing whose.
+     */
+    public static function changeCount(): int
+    {
+        return (int) static::sum('version');
+    }
+
+    /**
      * Record a password change for a contact and return the new version.
      */
     public static function bump(int $contactId): int
