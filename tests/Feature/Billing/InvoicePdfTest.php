@@ -31,6 +31,33 @@ it('downloads an outstanding invoice the make payment page links to', function (
     expect($response->getContent())->toBe('%PDF older');
 });
 
+it('downloads an invoice issued after the invoice list was cached', function () {
+    sonar()->respondWith('GET', billingAccountPath('/invoices'), [billingInvoicePayload(['id' => 3001])]);
+    sonar()->respondWith('GET', billingAccountPath('/invoices/3001/pdf'), ['base64' => base64_encode('%PDF first')]);
+    $this->withSession(customerSession())->get('/portal/billing/invoices/3001')->assertOk();
+
+    sonar()->respondWith('GET', billingAccountPath('/invoices'), [
+        billingInvoicePayload(['id' => 3002]),
+        billingInvoicePayload(['id' => 3001]),
+    ]);
+    sonar()->respondWith('GET', billingAccountPath('/invoices/3002/pdf'), ['base64' => base64_encode('%PDF new')]);
+
+    $response = $this->withSession(customerSession())->get('/portal/billing/invoices/3002');
+
+    $response->assertOk();
+    expect($response->getContent())->toBe('%PDF new');
+});
+
+it('does not ask Sonar for the PDF of an invoice that is not on the account after refreshing a cached list', function () {
+    sonar()->respondWith('GET', billingAccountPath('/invoices'), [billingInvoicePayload(['id' => 3001])]);
+    sonar()->respondWith('GET', billingAccountPath('/invoices/outstanding'), []);
+    $this->withSession(customerSession())->get('/portal/billing/invoices/3001')->assertOk();
+
+    $this->withSession(customerSession())->get('/portal/billing/invoices/9999')->assertNotFound();
+
+    expect(sonar()->requestsTo('GET', billingAccountPath('/invoices/9999/pdf')))->toBeEmpty();
+});
+
 it('only ever asks Sonar for an invoice of the logged in account', function () {
     sonar()->respondWith('GET', billingAccountPath('/invoices'), [billingInvoicePayload(['id' => 3001])]);
 
