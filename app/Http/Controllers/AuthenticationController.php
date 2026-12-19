@@ -163,8 +163,6 @@ class AuthenticationController extends Controller
             return redirect()->back()->withErrors(utrans('errors.emailSendFailed', [], $request));
         }
 
-        $this->resetThrottleValue('email_lookup', hash('sha256', $request->getClientIp()));
-
         return redirect()
             ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
             ->with('success', utrans('root.emailFound', [], $request));

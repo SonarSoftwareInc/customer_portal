@@ -247,7 +247,7 @@ describe('lookup throttling', function () {
         authLookupEmail($this)->assertRedirect('/');
     });
 
-    it('forgets earlier failures after a successful lookup', function () {
+    it('keeps counting failures after a successful lookup', function () {
         for ($attempt = 0; $attempt < 10; $attempt++) {
             authLookupEmail($this, "guess$attempt@example.com");
         }
@@ -256,11 +256,11 @@ describe('lookup throttling', function () {
         authLookupEmail($this)->assertRedirect('/');
 
         sonar()->failWith('POST', '/customer_portal/email_lookup', 404, 'No contact has that email address.');
-        for ($attempt = 0; $attempt < 10; $attempt++) {
-            authLookupEmail($this, "guess$attempt@example.com");
-        }
+        authLookupEmail($this, 'guess10@example.com');
 
         sonar()->respondWith('POST', '/customer_portal/email_lookup', authEmailLookupResult());
-        authLookupEmail($this)->assertRedirect('/');
+        authLookupEmail($this)->assertRedirect('/register');
+
+        expect(authFlashedErrors())->toBe([trans('errors.tooManyFailedLookupAttempts')]);
     });
 });
