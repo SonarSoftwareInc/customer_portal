@@ -110,6 +110,17 @@ it('asks Stripe with the private API key from the portal settings', function () 
         ->and($lookups[0]['headers'])->toContain('Authorization: Bearer sk_test_private');
 });
 
+it('still describes the card from a card form opened before a second one in another tab', function () {
+    $this->stripe->respondWith('GET', '/v1/payment_methods/pm_456', paymentsStripePaymentMethod());
+    paymentsOpenStripeCardForm($this);
+    $this->stripe->respondWith('POST', '/v1/customers', ['id' => 'cus_second_tab', 'object' => 'customer']);
+    paymentsOpenStripeCardForm($this);
+
+    $this->get('/portal/billing/stripe/pm_456')
+        ->assertOk()
+        ->assertJsonPath('customer', 'cus_123');
+});
+
 it('returns 404 for a payment method attached to a different Stripe customer', function () {
     $this->stripe->respondWith('GET', '/v1/payment_methods/pm_789', paymentsStripePaymentMethod([
         'id' => 'pm_789',
