@@ -1,6 +1,8 @@
 <?php
 
+use App\ContactCredentialVersion;
 use App\PasswordReset;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\SonarApi;
 
 require_once __DIR__.'/Helpers.php';
@@ -66,6 +68,23 @@ function authResetPasswordAsGuest($test)
         'password' => AUTH_NEW_PASSWORD,
         'password_confirmation' => AUTH_NEW_PASSWORD,
     ]);
+}
+
+/**
+ * Run $callback once, just before the login reads the contact's version, which
+ * is after Sonar has accepted the password. This is where a password change
+ * made in another browser at the same moment would land.
+ */
+function authWhenLoginReadsTheVersion(callable $callback): void
+{
+    $done = false;
+    DB::connection()->beforeExecuting(function (string $query) use (&$done, $callback) {
+        if ($done || ! str_starts_with($query, 'select "version" from "contact_credential_versions" where')) {
+            return;
+        }
+        $done = true;
+        $callback();
+    });
 }
 
 describe('changing the password from the profile page', function () {
@@ -165,5 +184,46 @@ describe('resetting the password through a reset link', function () {
         authResetPasswordAsGuest($this)->assertSessionHasErrors();
 
         authResumeSession($this, $other)->get('/portal/billing')->assertOk();
+    });
+
+    it('logs out a session that logged in before versions were kept', function () {
+        $earlier = customerSession();
+        authResumeSession($this, $earlier)->get('/portal/billing')->assertOk();
+
+        authResetPasswordAsGuest($this)->assertSessionHasNoErrors();
+
+        authResumeSession($this, $earlier)->get('/portal/billing')->assertRedirect('/');
+    });
+});
+
+describe('logging in while the password is being changed', function () {
+    it('refuses the login when the password it checked has just been replaced', function () {
+        authWhenLoginReadsTheVersion(function () {
+            sonar()->failWith('POST', '/customer_portal/auth', 422, 'Invalid username or password.');
+            ContactCredentialVersion::bump(SonarApi::CONTACT_ID);
+        });
+
+        $this->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
+            ->assertSessionHasErrors()
+            ->assertSessionMissing('authenticated');
+
+        $this->get('/portal/billing')->assertRedirect('/');
+    });
+
+    it('keeps the login when the password it checked is still the current one', function () {
+        authWhenLoginReadsTheVersion(fn () => ContactCredentialVersion::bump(SonarApi::CONTACT_ID));
+
+        $this->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
+            ->assertRedirect(authBillingUrl());
+
+        expect(ContactCredentialVersion::current(SonarApi::CONTACT_ID))->toBe(1);
+        $this->get('/portal/billing')->assertOk();
+    });
+
+    it('checks the password with Sonar once when nothing changes', function () {
+        $this->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
+            ->assertRedirect(authBillingUrl());
+
+        expect(sonar()->requestsTo('POST', '/customer_portal/auth'))->toHaveCount(1);
     });
 });
