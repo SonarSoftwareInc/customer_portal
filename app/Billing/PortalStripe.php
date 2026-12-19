@@ -2,6 +2,7 @@
 
 namespace App\Billing;
 
+use Illuminate\Support\Facades\Session;
 use Stripe;
 
 // This class is named to ensure there is never a clash between \Stripe.
@@ -18,7 +19,14 @@ class PortalStripe
      */
     public function setupIntent(): string
     {
-        $customer = Stripe\Customer::create();
+        $accountId = get_user()->account_id;
+
+        $customer = Stripe\Customer::create([
+            'metadata' => ['account_id' => $accountId],
+        ]);
+
+        // paymentMethod() only describes cards attached to this customer, and only to this account.
+        Session::put('stripe_customer', ['account_id' => $accountId, 'id' => $customer->id]);
 
         $intent = Stripe\SetupIntent::create([
             'customer' => $customer->id,
@@ -31,12 +39,21 @@ class PortalStripe
     }
 
     /**
-     * Return a PaymentMethod by ID
+     * Return a PaymentMethod by ID, or null unless it is attached to the
+     * Stripe customer that setupIntent() created for the signed in account
      *
      * @throws Stripe\Exception\ApiErrorException if the request fails
      */
-    public function paymentMethod(string $id): Stripe\PaymentMethod
+    public function paymentMethod(string $id): ?Stripe\PaymentMethod
     {
-        return Stripe\PaymentMethod::retrieve($id);
+        $customer = Session::get('stripe_customer');
+
+        if (! is_array($customer) || empty($customer['id']) || $customer['account_id'] !== get_user()?->account_id) {
+            return null;
+        }
+
+        $paymentMethod = Stripe\PaymentMethod::retrieve($id);
+
+        return $paymentMethod->customer === $customer['id'] ? $paymentMethod : null;
     }
 }
