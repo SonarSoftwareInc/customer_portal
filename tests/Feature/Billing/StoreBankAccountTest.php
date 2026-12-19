@@ -203,6 +203,36 @@ it('goes back with an error when Sonar refuses the bank account', function () {
         ->toBe(['Failed to add bank account. Please check the information and try again.']);
 });
 
+dataset('bank forms', [
+    'US account' => [billingBankForm()],
+    'Canadian account' => [billingCanadianBankForm(['routing_number_canadian' => '000412345'])],
+]);
+
+function billingAssertBankNumbersNotSentBack($response): void
+{
+    $response->assertRedirect('/portal/billing/payment_methods/bank/create')
+        ->assertSessionHasInput('name', 'Ada Example')
+        ->assertSessionMissing('_old_input.account_number')
+        ->assertSessionMissing('_old_input.routing_number')
+        ->assertSessionMissing('_old_input.routing_number_canadian')
+        ->assertSessionMissing('_old_input.institution_number')
+        ->assertSessionMissing('_old_input.transit_number');
+}
+
+it('does not send the account and routing numbers back to the form when Sonar refuses the bank account', function (array $form) {
+    sonar()->failWith('POST', billingAccountPath('/payment_methods'), 422, 'The routing number is unknown.');
+
+    billingAssertBankNumbersNotSentBack(billingPostBank($form));
+})->with('bank forms');
+
+it('does not send the account and routing numbers back to the form when bank payments are turned off', function (array $form) {
+    config(['customer_portal.enable_bank_payments' => false]);
+
+    billingAssertBankNumbersNotSentBack(billingPostBank($form));
+
+    expect(billingBankAccountsSentToSonar())->toBe([]);
+})->with('bank forms');
+
 it('refuses to add a bank account when bank payments are turned off', function (array $settings) {
     config(['customer_portal.enable_bank_payments' => false]);
     config($settings);
