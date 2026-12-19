@@ -166,13 +166,24 @@ describe('login throttling', function () {
             ->and(authLoginRequestCount())->toBe(11);
     });
 
-    it('lifts the lockout two minutes after the last failure', function () {
+    it('lifts the lockout two minutes after the first failure', function () {
         authFailLogin($this, 11);
 
         $this->travel(119)->seconds();
         authAttemptLogin($this)->assertSessionMissing('authenticated');
 
         $this->travel(2)->seconds();
+        authAttemptLogin($this)->assertRedirect(authBillingUrl())->assertSessionHas('authenticated', true);
+    });
+
+    it('does not extend the two minutes with later failures', function () {
+        authFailLogin($this, 6);
+
+        $this->travel(90)->seconds();
+        authFailLogin($this, 5);
+        authAttemptLogin($this)->assertSessionMissing('authenticated');
+
+        $this->travel(31)->seconds();
         authAttemptLogin($this)->assertRedirect(authBillingUrl())->assertSessionHas('authenticated', true);
     });
 

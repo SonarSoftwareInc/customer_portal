@@ -309,7 +309,7 @@ describe('account creation throttling', function () {
         authCreateAccount($this, $token->token)->assertRedirect('/');
     });
 
-    it('lifts the lock two minutes after the last failure', function () {
+    it('lifts the lock two minutes after the first failure', function () {
         sonar()->respondWith('PATCH', authContactPath(), ['id' => SonarApi::CONTACT_ID]);
         $token = authCreationToken();
 

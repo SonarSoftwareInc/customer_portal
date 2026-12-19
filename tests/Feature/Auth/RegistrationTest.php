@@ -233,7 +233,7 @@ describe('lookup throttling', function () {
         authLookupEmail($this, 'ada@example.com', '203.0.113.8')->assertRedirect('/');
     });
 
-    it('lifts the throttle two minutes after the last failure', function () {
+    it('lifts the throttle two minutes after the first failure', function () {
         for ($attempt = 0; $attempt < 11; $attempt++) {
             authLookupEmail($this, "guess$attempt@example.com");
         }
