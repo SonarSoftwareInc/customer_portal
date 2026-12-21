@@ -31,7 +31,7 @@ it('shows the balance due and offers to pay exactly that amount', function () {
         ->get(PAYMENTS_PAGE)
         ->assertOk()
         ->assertSee('$54.99')
-        ->assertSee('name="amount" type="number" value="54.99"', false)
+        ->assertSee('type="number" name="amount" id="amount" value="54.99"', false)
         ->assertSee('action="http://localhost/portal/billing/payment"', false);
 });
 
@@ -49,7 +49,7 @@ it('formats the amount to pay with two decimals and no thousands separator', fun
         ->get(PAYMENTS_PAGE)
         ->assertOk()
         ->assertSee('$1,234.50')
-        ->assertSee('name="amount" type="number" value="1234.50"', false);
+        ->assertSee('type="number" name="amount" id="amount" value="1234.50"', false);
 });
 
 it('lists only the invoices that still have an amount due', function () {
@@ -283,7 +283,7 @@ describe('with Stripe enabled', function () {
             ->assertSee('data-secret="seti_123_secret_abc"', false)
             ->assertSee('data-key="pk_test_public"', false)
             ->assertSee('action="http://localhost/portal/billing/tokenized_payment"', false)
-            ->assertSee('name="amount" type="number" value="54.99"', false)
+            ->assertSee('type="number" name="amount" id="amount" value="54.99"', false)
             ->assertDontSee('name="cc-number"', false)
             ->assertDontSee('sk_test_private');
     });

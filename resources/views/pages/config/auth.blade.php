@@ -10,14 +10,14 @@
                     </h4>
                 </div>
                 <div class="card-body">
-                    {!! Form::open(['action' => '\App\Http\Controllers\AppConfigController@authenticate', 'id' => 'authForm', 'class' => 'mb-4', 'autocomplete' => 'off']) !!}
+                    {{ html()->form('POST', action('\App\Http\Controllers\AppConfigController@authenticate'))->attributes(['id' => 'authForm', 'class' => 'mb-4', 'autocomplete' => 'off'])->open() }}
                     <div class="row mt-1">
                         <div class="col-12 ">
                             <div class="form-group">
                                 <label>
                                     {{trans("settings.authenticationKey", [])}}
                                 </label>
-                                {!! Form::text("key", null ,['id' => 'key', 'class' => 'form-control', 'placeholder' => '']) !!}
+                                {{ html()->text("key")->attributes(['id' => 'key', 'class' => 'form-control', 'placeholder' => '']) }}
                             </div>
                         </div>
                     </div>
@@ -26,10 +26,10 @@
                             <button type="submit" class="btn btn-primary">
                                 {{trans("actions.login")}}
                             </button>
-                            {!! Form::close() !!}
+                            {{ html()->form()->close() }}
                         </div>
                     </div>
-                    {!! Form::close() !!}
+                    {{ html()->form()->close() }}
                 </div>
             </div>
         </div>

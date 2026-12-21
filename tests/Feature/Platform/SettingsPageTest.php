@@ -87,7 +87,7 @@ describe('settings page', function () {
 
         foreach (getAvailableLanguages() as $code => $name) {
             $selected = $code === 'fr' ? ' selected="selected"' : '';
-            $response->assertSee('<option value="'.$code.'"'.$selected.'>'.$name.'</option>', false);
+            $response->assertSee('<option value="'.$code.'"'.$selected.'>'.htmlentities($name).'</option>', false);
         }
     });
 

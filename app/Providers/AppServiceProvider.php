@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // html() is spatie/laravel-html's form builder. Use the portal's version of it.
+        $this->app->singleton(\Spatie\Html\Html::class, \App\Services\Html::class);
     }
 }

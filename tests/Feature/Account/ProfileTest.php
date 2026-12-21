@@ -58,7 +58,7 @@ describe('showing the profile', function () {
             ->toMatch('/<input[^>]*name="home_phone"[^>]*value="5555550111"/')
             ->toMatch('/<input[^>]*name="work_phone"[^>]*value="5555550122"/')
             ->toMatch('/<input[^>]*name="fax"[^>]*value="5555550133"/')
-            ->toMatch('/<input[^>]*name="mobile_phone"[^>]*value=""/');
+            ->toMatch('/<input[^>]*name="mobile_phone"[^>]* value[ >]/');
     });
 
     it('shows a contact that has no phone numbers', function () {
@@ -72,7 +72,7 @@ describe('showing the profile', function () {
 
         $html = $this->withSession(customerSession())->get('/portal/profile')->assertOk()->getContent();
 
-        expect(preg_match_all('/<input[^>]*name="(home_phone|mobile_phone|work_phone|fax)"[^>]*value=""/', $html))->toBe(4);
+        expect(preg_match_all('/<input[^>]*name="(home_phone|mobile_phone|work_phone|fax)"[^>]* value[ >]/', $html))->toBe(4);
     });
 
     it('escapes HTML in the contact name', function () {

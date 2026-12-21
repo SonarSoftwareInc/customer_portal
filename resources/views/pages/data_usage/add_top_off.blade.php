@@ -19,7 +19,7 @@
                </div>
             </div>
          </div>
-         {!! Form::open(['action' => '\App\Http\Controllers\DataUsageController@addTopOff', 'id' => 'topOffForm', 'autocomplete' => 'on']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\DataUsageController@addTopOff'))->attributes(['id' => 'topOffForm', 'autocomplete' => 'on'])->open() }}
 	<h6 class="header-pretitle mb-4">
             <i class="fe fe-zap"></i> {{utrans("data_usage.quantity")}}
         </h6>
@@ -52,7 +52,7 @@
                   </div>
                   <input type="hidden" id="cost" value="{{$policyDetails->overage_cost}}">
                   <input type="hidden" id="units" value="{{$policyDetails->overage_units_in_gigabytes}}">
-                  {!! Form::close() !!}
+                  {{ html()->form()->close() }}
                </div>
             </div>
          </div>

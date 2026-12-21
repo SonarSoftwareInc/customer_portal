@@ -10,15 +10,15 @@
             </div>
          @endif
          <h1 class="fake-half">{{trans('actions.loginMessage', ['ispName' => config("customer_portal.company_name")],$language)}}</h1>
-         {!! Form::open(['action' => '\App\Http\Controllers\AuthenticationController@authenticate']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\AuthenticationController@authenticate'))->open() }}
 	     <input type="hidden" name="language" value="{{$language ?? 'en'}}">
          <div class="label label-text">
             <label for="input-email">{{trans("root.username",[],$language)}}</label>
-            {!! Form::text("username",null,['placeholder' => trans("root.username",[],$language), 'id' => 'username']) !!}
+            {{ html()->text("username")->attributes(['placeholder' => trans("root.username",[],$language), 'id' => 'username']) }}
          </div>
          <div class="label label-text">
             <label for="input-password">{{trans("root.password",[],$language)}}</label>
-            {!! Form::password("password",['placeholder' => trans("root.password",[],$language), 'id' => 'password']) !!}
+            {{ html()->password("password")->attributes(['placeholder' => trans("root.password",[],$language), 'id' => 'password']) }}
          </div>
          <div class="half vcenter label">
             <div>
@@ -28,7 +28,7 @@
             </div>
             <div class="right"><a href="/reset" class="forgot">{{trans("headers.forgotUsernameOrPassword",[],$language)}}</a></div>
          </div>
-         {!! Form::close() !!}
+         {{ html()->form()->close() }}
          <small><a href="{{action([\App\Http\Controllers\AuthenticationController::class, 'showRegistrationForm'])}}">{{trans("root.register",[],$language)}}</a></small>
          <form class="form-group">
             <select id="language" name="language" class="form-control languageSelector">

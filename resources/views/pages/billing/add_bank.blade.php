@@ -89,12 +89,12 @@
                 </div>
             </div>
 
-            {!! Form::open(['action' => '\App\Http\Controllers\BillingController@storeBank','id' => 'createPaymentMethodForm']) !!}
+            {{ html()->form('POST', action('\App\Http\Controllers\BillingController@storeBank'))->attributes(['id' => 'createPaymentMethodForm'])->open() }}
             <div class="row">
                 <div class="col-lg-12 col-12">
                     <div class="form-group">
                         <label for="name">{{utrans("billing.nameOnAccount")}}</label>
-                        {!! Form::text("name",null,['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("billing.nameOnAccount--placeholder"), 'maxlength' => 255]) !!}
+                        {{ html()->text("name")->attributes(['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("billing.nameOnAccount--placeholder"), 'maxlength' => 255]) }}
                     </div>
                 </div>
             </div>
@@ -102,7 +102,7 @@
                 <div class="col-lg-12 col-12">
                     <div class="form-group">
                         <label for="account_number">{{utrans("billing.accountNumber")}}</label>
-                        {!! Form::tel("account_number",null,['id' => 'account_number', 'autocomplete' => 'account_number', 'class' => 'form-control', 'placeholder' => utrans("billing.accountNumber--placeholder")]) !!}
+                        {{ html()->input('tel', "account_number")->attributes(['id' => 'account_number', 'autocomplete' => 'account_number', 'class' => 'form-control', 'placeholder' => utrans("billing.accountNumber--placeholder")]) }}
                     </div>
                 </div>
             </div>
@@ -126,18 +126,18 @@
                             <div class="row">
                                 <div class="col-4">
                                     <label for="institution_number">{{utrans("billing.institutionNumber")}}</label>
-                                    {!! Form::tel("institution_number",null,['id' => 'institution_number', 'class' => 'form-control', 'placeholder' => utrans("billing.institutionNumber--placeholder"), 'maxlength' => '3']) !!}
+                                    {{ html()->input('tel', "institution_number")->attributes(['id' => 'institution_number', 'class' => 'form-control', 'placeholder' => utrans("billing.institutionNumber--placeholder"), 'maxlength' => '3']) }}
                                 </div>
                                 <div class="col-8">
                                     <label for="transit_number">{{utrans("billing.transitNumber")}}</label>
-                                    {!! Form::tel("transit_number",null,['id' => 'transit_number', 'class' => 'form-control', 'placeholder' => utrans("billing.transitNumber--placeholder"), 'maxlength' => '5']) !!}
+                                    {{ html()->input('tel', "transit_number")->attributes(['id' => 'transit_number', 'class' => 'form-control', 'placeholder' => utrans("billing.transitNumber--placeholder"), 'maxlength' => '5']) }}
                                 </div>
                             </div>
                             <small class="form-text text-muted">{{utrans("billing.routingNumberCanada--placeholder")}}</small>
                         </div>
                         
                         <!-- Hidden field for combined routing number -->
-                        {!! Form::hidden("routing_number_canadian",null,['id' => 'routing_number_canadian']) !!}
+                        {{ html()->hidden("routing_number_canadian")->attributes(['id' => 'routing_number_canadian']) }}
                     </div>
                 </div>
             </div>
@@ -147,7 +147,7 @@
                 <div class="col-lg-12 col-12">
                     <div class="form-group">
                         <label for="routing_number">{{utrans("billing.routingNumber")}}</label>
-                        {!! Form::tel("routing_number",null,['id' => 'routing_number', 'autocomplete' => 'routing_number', 'class' => 'form-control', 'placeholder' => utrans("billing.routingNumber--placeholder")]) !!}
+                        {{ html()->input('tel', "routing_number")->attributes(['id' => 'routing_number', 'autocomplete' => 'routing_number', 'class' => 'form-control', 'placeholder' => utrans("billing.routingNumber--placeholder")]) }}
                     </div>
                 </div>
             </div>
@@ -156,7 +156,7 @@
                 <div class="col-lg-12 col-12">
                     <div class="form-group">
                         <label for="account_type">{{utrans("billing.accountType")}}</label>
-                        {!! Form::select("account_type",['checking' => utrans("billing.checking"), 'savings' => utrans("billing.savings")],'checking',['id' => 'account_type', 'autocomplete' => 'account_type', 'class' => 'form-control']) !!}
+                        {{ html()->select("account_type", ['checking' => utrans("billing.checking"), 'savings' => utrans("billing.savings")], 'checking')->attributes(['id' => 'account_type', 'autocomplete' => 'account_type', 'class' => 'form-control']) }}
                     </div>
                 </div>
             </div>
@@ -164,13 +164,13 @@
                 <div class="col-lg-12 col-12">
                     <div class="form-group">
                         <label for="line1">{{utrans("billing.line1")}}</label>
-                        {!! Form::text("line1",null,['id' => 'line1', 'class' => 'form-control', 'placeholder' => utrans("billing.line1--placeholder")]) !!}
+                        {{ html()->text("line1")->attributes(['id' => 'line1', 'class' => 'form-control', 'placeholder' => utrans("billing.line1--placeholder")]) }}
                     </div>
                 </div>
                 <div class="col-12 col-lg-12">
                     <div class="form-group">
                         <label for="country">{{utrans("billing.country")}}</label>
-                        {!! Form::select("country",countries(),config("customer_portal.country"),['id' => 'country', 'class' => 'form-control']) !!}
+                        {{ html()->select("country", countries(), config("customer_portal.country"))->attributes(['id' => 'country', 'class' => 'form-control']) }}
                     </div>
                 </div>
             </div>
@@ -178,21 +178,21 @@
                 <div class="col-12 col-lg-4">
                     <div class="form-group">
                         <label for="city">{{utrans("billing.city")}}</label>
-                        {!! Form::text("city",null,['id' => 'city', 'class' => 'form-control', 'placeholder' => utrans("billing.city--placeholder")]) !!}
+                        {{ html()->text("city")->attributes(['id' => 'city', 'class' => 'form-control', 'placeholder' => utrans("billing.city--placeholder")]) }}
                     </div>
                 </div>
                 <div class="col-12 col-lg-4">
                     <div class="form-group">
                         <div id="stateWrapper" @if(count(subdivisions(config("customer_portal.country")))===0) class="csp_style1" @endif">
                             <label for="state">{{utrans("billing.state")}}</label>
-                            {!! Form::select("state",subdivisions(config("customer_portal.country")),config("customer_portal.state"),['id' => 'state', 'class' => 'form-control']) !!}
+                            {{ html()->select("state", subdivisions(config("customer_portal.country")), config("customer_portal.state"))->attributes(['id' => 'state', 'class' => 'form-control']) }}
                         </div>
                     </div>
                 </div>
                 <div class="col-12 col-lg-4">
                     <div class="form-group">
                         <label for="zip">{{utrans("billing.zip")}}</label>
-                        {!! Form::text("zip",null,['id' => 'zip', 'class' => 'form-control', 'placeholder' => utrans("billing.zip--placeholder")]) !!}
+                        {{ html()->text("zip")->attributes(['id' => 'zip', 'class' => 'form-control', 'placeholder' => utrans("billing.zip--placeholder")]) }}
                     </div>
                 </div>
 
@@ -202,7 +202,7 @@
                     <!-- Toggle -->
                     <div class="form-group">
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                            {!! Form::checkbox("auto",1,false,['id' => 'auto', 'class' => 'custom-control-input']) !!}
+                            {{ html()->checkbox("auto", false)->attributes(['id' => 'auto', 'class' => 'custom-control-input']) }}
                             <label class="custom-control-label" for="auto"></label>
                         </div>
                     </div>
@@ -218,7 +218,7 @@
         <div class="col-12 col-md-12">
             <input type="hidden" name="payment_tracker_id" value="{{uniqid("", true)}}" />
             <button type="submit" id="createPaymentMethodSubmitButton" class="btn btn-primary">{{utrans("billing.addNewBankAccount")}}</button>
-            {!! Form::close() !!}
+            {{ html()->form()->close() }}
         </div>
     </div>
 </div>
