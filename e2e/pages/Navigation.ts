@@ -15,7 +15,8 @@ export class Navigation {
     constructor(page: Page) {
         this.sidebar = page.locator('#sidebar')
         const link = (href: string) => this.sidebar.locator(`a.nav-link[href$="${href}"]`)
-        this.billing = link('/portal/billing/invoices')
+        // Three routes lead to the billing page; links go to the first one registered.
+        this.billing = link('/portal/billing')
         this.tickets = link('/portal/tickets')
         this.dataUsage = link('/portal/data_usage')
         this.contracts = link('/portal/agreements')

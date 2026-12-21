@@ -99,7 +99,7 @@ function paymentsErrors(): array
 
 /**
  * Where the portal sends the customer after a payment: the billing page. Three
- * routes lead to it and Laravel picks the last one registered, so ask Laravel
+ * routes lead to it and Laravel picks the first one registered, so ask Laravel
  * rather than spelling a path out.
  */
 function paymentsBillingPage(): string

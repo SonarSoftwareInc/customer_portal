@@ -121,7 +121,7 @@ describe('api rate limit', function () {
         $limit = RateLimiter::limiter('api')($request);
 
         expect($limit->maxAttempts)->toBe(60)
-            ->and($limit->decayMinutes)->toBe(1)
+            ->and($limit->decaySeconds)->toBe(60)
             ->and($limit->key)->toBe('198.51.100.7');
     });
 
