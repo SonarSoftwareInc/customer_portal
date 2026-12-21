@@ -1,7 +1,7 @@
 @extends('layouts.full')
 @section('content')
 @if (isset($values["currentUsage"]["billable"]))
-<style nonce="{{ csp_nonce() }}">
+<style @cspNonce>
    #usage-progressbar {
      width:  {{$values["currentUsage"]["billable"]}}%
    }

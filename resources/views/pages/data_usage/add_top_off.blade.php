@@ -61,7 +61,7 @@
 </div>
 @endsection
 @section('additionalJS')
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    var units = $("#units").val();
    var cost = $("#cost").val();
 

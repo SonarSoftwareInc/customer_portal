@@ -755,7 +755,7 @@
 <script src="/assets/libs/tinymce/tinymce.min.js"></script>
 <script src="/assets/libs/tinymce/jquery.tinymce.min.js"></script>
 
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    $(function() {
       $('[data-toggle="tooltip"]').tooltip()
    })
