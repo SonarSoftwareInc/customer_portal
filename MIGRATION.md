@@ -35,7 +35,7 @@ Run these on the portal server, from the `customer_portal` directory:
    git pull
    ```
 
-   If `git pull` stops because of local changes to `docker-compose.yml` (for example edits made by following `UPGRADE.md`), run `git stash` and then `git pull` again. The new `docker-compose.yml` already uses the `:next` image and keeps the FCC labels directory.
+   If `git pull` stops because of local changes to `docker-compose.yml` (for example edits made by following `UPGRADE.md`), run `git stash push -- docker-compose.yml` and then `git pull` again. This sets aside only your `docker-compose.yml` changes; a plain `git stash` would also put the default logo and cover image back in place of the ones you uploaded. The new `docker-compose.yml` already uses the `:next` image and keeps the FCC labels directory.
 
 3. **Add `WUD_ADMIN_PASSWORD` to your `.env`.** WUD requires an administrator account and will not start without one. The password is not used to log into the portal; you only need it if you turn on the optional [self-updater dashboard](README.md#viewing-the-self-updater-dashboard-optional). This command generates a random one and adds it to the `.env` file in the `customer_portal` directory:
 
