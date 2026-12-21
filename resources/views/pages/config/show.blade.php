@@ -436,7 +436,7 @@
                   </div>
                   <div class="col-auto mt-2">
                      <label>
-                        Enable Stripe*
+                        Enable Stripe
                      </label>
                   </div>
                </div>
