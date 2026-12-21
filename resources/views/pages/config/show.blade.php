@@ -62,8 +62,8 @@
                         <label>
                            Logo
                         </label> <br>
-                        {{-- html() gives a field an id equal to its name. Fields that had no id before are kept without one. --}}
-                        {{ html()->file('image')->forgetAttribute('id') }}
+                        {{-- html() gives a field an id equal to its name. These had no id before and are kept without one. --}}
+                        {{ html()->file('image')->class('form-control')->forgetAttribute('id') }}
                      </div>
                   </div>
                </div>
@@ -73,7 +73,7 @@
                         <label>
                            Branding Cover
                         </label> <br>
-                        {{ html()->file('cover')->forgetAttribute('id') }}
+                        {{ html()->file('cover')->class('form-control')->forgetAttribute('id') }}
                      </div>
                   </div>
                </div>
@@ -83,7 +83,7 @@
                         <label>
                            FCC Label Zip File (<a href="https://fcclabel.sonar.software">fcclabel.sonar.software</a>)
                         </label> <br>
-                        {{ html()->file('fcclabels')->forgetAttribute('id') }}
+                        {{ html()->file('fcclabels')->class('form-control')->forgetAttribute('id') }}
                      </div>
                   </div>
                </div>
@@ -170,7 +170,8 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('mail_encryption', 0)->forgetAttribute('id') }}
+                           {{-- What an unticked box sends. Plain HTML on purpose: html()->hidden() would refill it from the last submit, and a ticked box could then not be unticked after a failed save. --}}
+                           <input type="hidden" name="mail_encryption" value="0">
                            {{ html()->checkbox("mail_encryption", $systemSetting->mail_encryption)->attributes(['id' => 'mail_encryption', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-original-title' => 'If your mail server utilizes TLS encryption, then leave this enabled']) }}
                            <label class="custom-control-label" for="mail_encryption"></label>
                         </div>
@@ -281,7 +282,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('data_usage_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="data_usage_enabled" value="0">
                            {{ html()->checkbox("data_usage_enabled", $systemSetting->data_usage_enabled)->attributes(['id' => 'data_usage_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable this to utilize data usage functionality']) }}
                            <label class="custom-control-label" for="data_usage_enabled"></label>
                         </div>
@@ -298,7 +299,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('contracts_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="contracts_enabled" value="0">
                            {{ html()->checkbox("contracts_enabled", $systemSetting->contracts_enabled)->attributes(['id' => 'contracts_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable this to utilize contract functionality']) }}
                            <label class="custom-control-label" for="contracts_enabled"></label>
                         </div>
@@ -360,7 +361,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('show_detailed_transactions', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="show_detailed_transactions" value="0">
                            {{ html()->checkbox("show_detailed_transactions", $systemSetting->show_detailed_transactions)->attributes(['id' => 'show_detailed_transactions', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Show detailed transaction information to your users']) }}
                            <label class="custom-control-label" for="show_detailed_transactions"></label>
                         </div>
@@ -377,7 +378,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('credit_card_payments_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="credit_card_payments_enabled" value="0">
                            {{ html()->checkbox("credit_card_payments_enabled", $systemSetting->credit_card_payments_enabled)->attributes(['id' => 'credit_card_payments_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable credit card payment functionality']) }}
                            <label class="custom-control-label" for="credit_card_payments_enabled"></label>
                         </div>
@@ -394,7 +395,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('bank_payments_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="bank_payments_enabled" value="0">
                            {{ html()->checkbox("bank_payments_enabled", $systemSetting->bank_payments_enabled)->attributes(['id' => 'bank_payments_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable bank payment functionality']) }}
                            <label class="custom-control-label" for="bank_payments_enabled"></label>
                         </div>
@@ -422,7 +423,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('stripe_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="stripe_enabled" value="0">
                            {{ html()->checkbox("stripe_enabled", $systemSetting->stripe_enabled)->attributes(['id' => 'stripe_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Integrate Stripe into your billing flow']) }}
                            <label class="custom-control-label" for="stripe_enabled"></label>
                         </div>
@@ -469,7 +470,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('go_cardless_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="go_cardless_enabled" value="0">
                            {{ html()->checkbox("go_cardless_enabled", $systemSetting->go_cardless_enabled)->attributes(['id' => 'go_cardless_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Integrate GoCardless into your billing flow']) }}
                            <label class="custom-control-label" for="go_cardless_enabled"></label>
                         </div>
@@ -515,7 +516,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('paypal_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="paypal_enabled" value="0">
                            {{ html()->checkbox("paypal_enabled", $systemSetting->paypal_enabled)->attributes(['id' => 'paypal_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable or disable PayPal integration in your payment flow']) }}
                            <label class="custom-control-label" for="paypal_enabled"></label>
                         </div>
@@ -580,7 +581,7 @@
                      <div class="col-auto ">
                         <!-- Toggle -->
                         <div class="custom-control custom-checkbox-toggle mt-1">
-                           {{ html()->hidden('ticketing_enabled', 0)->forgetAttribute('id') }}
+                           <input type="hidden" name="ticketing_enabled" value="0">
                            {{ html()->checkbox("ticketing_enabled", $systemSetting->ticketing_enabled)->attributes(['id' => 'ticketing_enabled', 'class' => 'custom-control-input', 'data-toggle' => 'tooltip', 'data-trigger' => 'hover', 'data-placement' => 'left', 'data-offset' => '3', 'data-html' => 'true', 'data-original-title' => 'Enable tickets in your customer portal']) }}
                            <label class="custom-control-label" for="ticketing_enabled"></label>
                         </div>

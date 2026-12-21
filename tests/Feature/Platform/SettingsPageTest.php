@@ -100,6 +100,28 @@ describe('settings page', function () {
             ->assertDontSee('<script>alert(1)</script>', false);
     });
 
+    it('lets a ticked box be unticked after a save that failed', function () {
+        $html = $this->withSession(settingsSession() + ['_old_input' => ['ticketing_enabled' => '1', 'paypal_enabled' => '0']])
+            ->get('/settings')
+            ->assertOk()
+            ->getContent();
+
+        // An unticked box sends the hidden field before it, so that field has to stay 0.
+        expect($html)
+            ->toContain('<input type="hidden" name="ticketing_enabled" value="0">')
+            ->toContain('<input type="hidden" name="paypal_enabled" value="0">')
+            ->toMatch('/<input[^>]*type="checkbox"[^>]*name="ticketing_enabled"[^>]* checked/')
+            ->not->toMatch('/<input[^>]*type="checkbox"[^>]*name="paypal_enabled"[^>]* checked/');
+    });
+
+    it('styles the file inputs like the other fields', function () {
+        $html = $this->withSession(settingsSession())->get('/settings')->assertOk()->getContent();
+
+        foreach (['image', 'cover', 'fcclabels'] as $name) {
+            expect($html)->toContain('<input class="form-control" type="file" name="'.$name.'">');
+        }
+    });
+
     it('says what to check when Sonar cannot list the ticket settings', function () {
         sonar()->failWith('GET', '/system/tickets/inbound_email_accounts', 500, 'Sonar is down');
 
