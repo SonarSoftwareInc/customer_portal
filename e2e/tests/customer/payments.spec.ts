@@ -126,13 +126,28 @@ test.describe('making a payment', () => {
     test('a declined payment keeps the customer on the payment page', async ({ page, sonar }) => {
         await sonar.respondWith('POST', `${ACCOUNT}/transactions/payments`, {
             success: false,
-            message: 'Card declined.',
+            response_message: 'Card declined.',
         })
         const paymentPage = new PaymentPage(page)
         await paymentPage.goto()
         await paymentPage.submit.click()
 
         await expect(paymentPage.errors).toContainText('Payment failed, please try another payment method.')
+        await expect(page).toHaveURL(PaymentPage.path)
+    })
+
+    test('a declined new card shows the portal\'s own message', async ({ page, sonar }) => {
+        await sonar.respondWith('POST', `${ACCOUNT}/transactions/one_time_credit_card_payment`, {
+            success: false,
+            response_message: 'Card declined.',
+        })
+        const paymentPage = new PaymentPage(page)
+        await paymentPage.goto()
+        await paymentPage.method.selectOption(PaymentPage.newCard)
+        await paymentPage.card.fill(NEW_CARD)
+        await paymentPage.submit.click()
+
+        await expect(paymentPage.errors).toContainText('Payment failed. Please check your details and try again.')
         await expect(page).toHaveURL(PaymentPage.path)
     })
 

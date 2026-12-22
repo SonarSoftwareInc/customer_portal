@@ -128,7 +128,7 @@ describe('with a saved payment method', function () {
     });
 
     it('tells the customer to try another method when Sonar declines the payment', function () {
-        sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => false, 'message' => 'Insufficient funds']);
+        sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, paymentsDeclined());
 
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
@@ -312,8 +312,8 @@ describe('with a new card', function () {
             ->and(paymentsErrors()[0])->not->toContain('{error}');
     });
 
-    it('reports a failure when Sonar declines the one-time charge', function (array $result, Closure $expected) {
-        sonar()->respondWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, $result);
+    it('reports a failure when Sonar declines the one-time charge, without repeating what the processor said', function () {
+        sonar()->respondWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, paymentsDeclined());
 
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
@@ -321,17 +321,8 @@ describe('with a new card', function () {
             ->assertRedirect(PAYMENTS_PAGE)
             ->assertSessionMissing('success');
 
-        expect(paymentsErrors())->toBe([$expected()]);
-    })->with([
-        'with a reason' => [
-            ['success' => false, 'message' => 'Do not honour'],
-            fn () => __('errors.paymentFailed', ['error' => 'Do not honour']),
-        ],
-        'without a reason' => [
-            ['success' => false, 'message' => ''],
-            fn () => __('errors.paymentFailedNoReason'),
-        ],
-    ]);
+        expect(paymentsErrors())->toBe([__('errors.paymentFailedNoReason')]);
+    });
 
     it('reports a generic error when Sonar rejects the one-time charge, without repeating what Sonar said', function () {
         sonar()->failWith('POST', PAYMENTS_SONAR_ONE_TIME_CARD, 422, 'Internal detail about the processor');

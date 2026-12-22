@@ -145,8 +145,9 @@ export const createdPaymentMethod = {
 
 /** What the payment endpoints return when the payment goes through. */
 export const successfulPayment = {
+    id: 7001,
     success: true,
-    message: '',
+    response_message: 'Approved',
     transaction_id: 'e2e-transaction-1',
 }
 
