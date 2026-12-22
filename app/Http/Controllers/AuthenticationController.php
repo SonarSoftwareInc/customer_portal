@@ -27,6 +27,7 @@ use Illuminate\View\View;
 use SonarSoftware\CustomerPortalFramework\Controllers\AccountAuthenticationController;
 use SonarSoftware\CustomerPortalFramework\Controllers\ContactController;
 use SonarSoftware\CustomerPortalFramework\Exceptions\AuthenticationException;
+use Throwable;
 
 class AuthenticationController extends Controller
 {
@@ -153,7 +154,7 @@ class AuthenticationController extends Controller
                         )
                     );
             });
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             Log::error($e->getMessage());
 
             return redirect()->back()->withErrors(utrans('errors.emailSendFailed', [], $request));
@@ -304,7 +305,7 @@ class AuthenticationController extends Controller
                     utrans('emails.passwordReset', ['companyName' => config('customer_portal.company_name')], $request)
                 );
             });
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             Log::error($e->getMessage());
 
             return redirect()->back()->withErrors(utrans('errors.emailSendFailed', [], $request));
