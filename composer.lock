@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b9cad97d8c8e902970c6d064c85a1834",
+    "content-hash": "3b499343765e2f99c19229d3d2f413f3",
     "packages": [
         {
             "name": "bjeavons/zxcvbn-php",
@@ -3911,16 +3911,16 @@
         },
         {
             "name": "sonarsoftwareinc/customer_portal_framework",
-            "version": "dev-allow-carbon-3",
+            "version": "2.0.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/SonarSoftwareInc/customer_portal_framework.git",
-                "reference": "b700da3c1a8dab5bb566942d2616a9ead90e7dbf"
+                "reference": "dfaafdbd3b9dd16242855bf7bb72f43431bec12d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/SonarSoftwareInc/customer_portal_framework/zipball/b700da3c1a8dab5bb566942d2616a9ead90e7dbf",
-                "reference": "b700da3c1a8dab5bb566942d2616a9ead90e7dbf",
+                "url": "https://api.github.com/repos/SonarSoftwareInc/customer_portal_framework/zipball/dfaafdbd3b9dd16242855bf7bb72f43431bec12d",
+                "reference": "dfaafdbd3b9dd16242855bf7bb72f43431bec12d",
                 "shasum": ""
             },
             "require": {
@@ -3962,9 +3962,9 @@
             "support": {
                 "email": "support@sonar.software",
                 "forum": "https://sonar.community",
-                "source": "https://github.com/SonarSoftwareInc/customer_portal_framework/tree/allow-carbon-3"
+                "source": "https://github.com/SonarSoftwareInc/customer_portal_framework/tree/2.0.8"
             },
-            "time": "2026-12-21T20:37:47+00:00"
+            "time": "2026-12-22T20:49:32+00:00"
         },
         {
             "name": "spatie/backtrace",
@@ -11684,18 +11684,10 @@
             "version": "2.0.0.0",
             "alias": "1.0",
             "alias_normalized": "1.0.0.0"
-        },
-        {
-            "package": "sonarsoftwareinc/customer_portal_framework",
-            "version": "dev-allow-carbon-3",
-            "alias": "2.0.8",
-            "alias_normalized": "2.0.8.0"
         }
     ],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "sonarsoftwareinc/customer_portal_framework": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
