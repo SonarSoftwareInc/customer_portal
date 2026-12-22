@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="{{ $language ?? app()->getLocale() }}">
    <head>
       <meta charset="utf-8">
       <meta name="description" content="Customer Portal">

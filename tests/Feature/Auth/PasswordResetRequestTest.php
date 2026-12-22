@@ -129,6 +129,15 @@ describe('when the reset cannot be requested', function () {
 
         expect(authFlashedErrors())->toBe([trans('errors.emailSendFailed')]);
     });
+
+    it('reports a mail failure when no mail server has been set up yet', function () {
+        sonar()->respondWith('POST', '/customer_portal/email_lookup', authEmailLookupResult());
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => null]);
+
+        authRequestPasswordReset($this)->assertRedirect('/reset')->assertSessionMissing('success');
+
+        expect(authFlashedErrors())->toBe([trans('errors.emailSendFailed')]);
+    });
 });
 
 describe('reset request throttling', function () {
