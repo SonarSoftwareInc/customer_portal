@@ -1,6 +1,7 @@
 <?php
 
 use Tests\Feature\Payments\Support\FakeStripeClient;
+use Tests\Support\SonarApi;
 
 require_once __DIR__.'/Support/helpers.php';
 
@@ -201,6 +202,17 @@ it('shows no card logos when Sonar has no card processor enabled', function () {
         ->get(PAYMENTS_PAGE)
         ->assertOk()
         ->assertDontSee('creditcards/visa.svg');
+});
+
+it('still takes payments, without card logos, when Sonar cannot say which processor is enabled', function () {
+    sonar()->failWith('GET', '/accounts/credit_card_processors/'.SonarApi::ACCOUNT_ID.'/enabled', 422, 'Internal detail');
+
+    $this->withSession(customerSession())
+        ->get(PAYMENTS_PAGE)
+        ->assertOk()
+        ->assertSee('id="paymentForm"', false)
+        ->assertDontSee('/assets/svg/creditcards/', false)
+        ->assertDontSee('Internal detail');
 });
 
 it('shows the policy links and contact details from the portal settings', function () {

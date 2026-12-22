@@ -158,7 +158,7 @@ describe('with a new tokenized card', function () {
     });
 
     it('reports a failure when Sonar declines the charge', function () {
-        sonar()->respondWith('POST', PAYMENTS_SONAR_TOKENIZED_PAYMENT, ['success' => false, 'message' => 'Do not honour']);
+        sonar()->respondWith('POST', PAYMENTS_SONAR_TOKENIZED_PAYMENT, paymentsDeclined());
 
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
