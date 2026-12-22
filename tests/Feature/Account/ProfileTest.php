@@ -1,5 +1,6 @@
 <?php
 
+use App\SystemSetting;
 use Tests\Support\SonarApi;
 
 /*
@@ -88,6 +89,15 @@ describe('showing the profile', function () {
             ->get('/portal/profile')
             ->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false);
+    });
+
+    it('uses the default country on a portal whose settings were never saved', function () {
+        SystemSetting::query()->delete();
+
+        $this->withSession(customerSession())
+            ->get('/portal/profile')
+            ->assertOk()
+            ->assertSee('data-mask', false);
     });
 
     it('masks phone numbers as North American ones only for a US portal', function (string $country, bool $masked) {
