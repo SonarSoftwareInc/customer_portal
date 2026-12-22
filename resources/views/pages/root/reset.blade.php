@@ -8,20 +8,20 @@
          </a>
          <h1 class="fake-half">{{trans("headers.forgotUsernameOrPassword",[],$language)}}</h1>
          <p>{{trans("register.forgotDescription",[],$language)}}</p>
-         {!! Form::open(['action' => '\App\Http\Controllers\AuthenticationController@sendResetEmail','id' => 'passwordResetForm','method' => 'post']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\AuthenticationController@sendResetEmail'))->attributes(['id' => 'passwordResetForm'])->open() }}
          <div class="label label-text">
             <label for="input-email">{{trans("register.email",[],$language)}}</label>
-            {!! Form::email("email",null,['id' => 'email', 'placeholder' => trans("register.email",[],$language)]) !!}
+            {{ html()->email("email")->attributes(['id' => 'email', 'placeholder' => trans("register.email",[],$language)]) }}
          </div>
          <div class="half vcenter label">
             <div><button type="submit" value="{{trans("actions.sendResetEmail",[],$language)}}">{{trans("actions.sendResetEmail",[],$language)}}</button></div>
          </div>
          <small><a href="{{action([\App\Http\Controllers\AuthenticationController::class, 'index'])}}">{{trans("register.back",[],$language)}}</a></small>
-         {!! Form::close() !!}
+         {{ html()->form()->close() }}
       </section>
    </div>
 </body>
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
 window.onbeforeunload = function(e){
     document.getElementById('main').className = 'section content animated fadeOutUp';
 }

@@ -163,3 +163,19 @@ describe('LanguageService', function () {
         expect(app(LanguageService::class)->getUserLanguage())->toBe('es');
     });
 });
+
+describe('the language a page declares', function () {
+    it('is the language of the customer', function () {
+        $this->withSession(customerSession())
+            ->withCookie('language', 'fr')
+            ->get('/portal/billing')
+            ->assertOk()
+            ->assertSee('<html lang="fr">', false);
+    });
+
+    it('is the portal language on the settings page', function () {
+        app()->setLocale('es');
+
+        $this->get('/settings')->assertOk()->assertSee('<html lang="es">', false);
+    });
+});

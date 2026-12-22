@@ -1,7 +1,7 @@
 @extends('layouts.full')
 @section('content')
 @if (isset($values["currentUsage"]["billable"]))
-<style nonce="{{ csp_nonce() }}">
+<style @cspNonce>
    #usage-progressbar {
      width:  {{$values["currentUsage"]["billable"]}}%
    }
@@ -313,26 +313,29 @@
                         <TD>{{$paymentMethod->expiration_month}}/{{$paymentMethod->expiration_year}}</TD>
                         <TD class="text-right">
                            @if($paymentMethod->auto == 1)
-                           {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'enablePaymentMethodForm','method' => 'patch']) !!}
+                           {{ html()->form('POST', action("\App\Http\Controllers\BillingController@toggleAutoPay", [$paymentMethod->id]))->attributes(['id' => 'enablePaymentMethodForm'])->open() }}
+                           @method('PATCH')
                            <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.disabling")}}">
                               <i class="fe fe-minus-circle mr-2"></i> {{utrans("billing.disableAuto")}}
                            </button>
-                           {!! Form::close() !!}
+                           {{ html()->form()->close() }}
                            @else
-                           {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'enablePaymentMethodForm','method' => 'patch']) !!}
+                           {{ html()->form('POST', action("\App\Http\Controllers\BillingController@toggleAutoPay", [$paymentMethod->id]))->attributes(['id' => 'enablePaymentMethodForm'])->open() }}
+                           @method('PATCH')
                            <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.enabling")}}">
                               <i class="fe fe-check-circle mr-2"></i> {{utrans("billing.enableAuto")}}
                            </button>
-                           {!! Form::close() !!}
+                           {{ html()->form()->close() }}
                            @endif
                         </TD>
                         <TD class="text-right">
-                           {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@deletePaymentMethod",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'delete']) !!}
+                           {{ html()->form('POST', action("\App\Http\Controllers\BillingController@deletePaymentMethod", [$paymentMethod->id]))->attributes(['id' => 'deletePaymentMethodForm'])->open() }}
+                           @method('DELETE')
                            <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.deleting")}}">
                               <i class="fe fe-x-circle mr-2"></i>
                               {{utrans("actions.delete")}}
                            </button>
-                           {!! Form::close() !!}
+                           {{ html()->form()->close() }}
                         </TD>
                      </TR>
                      @endif
@@ -376,28 +379,31 @@
                               </TD>
                               <TD class="text-right">
                                  @if($paymentMethod->auto == 1)
-                                 {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'patch']) !!}
+                                 {{ html()->form('POST', action("\App\Http\Controllers\BillingController@toggleAutoPay", [$paymentMethod->id]))->attributes(['id' => 'deletePaymentMethodForm'])->open() }}
+                                 @method('PATCH')
                                  <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.disabling")}}">
                                     <i class="fe fe-minus-circle mr-2"></i>
                                     {{utrans("billing.disableAuto")}}
                                  </button>
-                                 {!! Form::close() !!}
+                                 {{ html()->form()->close() }}
                                  @else
-                                 {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@toggleAutoPay",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'patch']) !!}
+                                 {{ html()->form('POST', action("\App\Http\Controllers\BillingController@toggleAutoPay", [$paymentMethod->id]))->attributes(['id' => 'deletePaymentMethodForm'])->open() }}
+                                 @method('PATCH')
                                  <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.enabling")}}">
                                     <i class="fe fe-check-circle mr-2"></i>
                                     {{utrans("billing.enableAuto")}}
                                  </button>
-                                 {!! Form::close() !!}
+                                 {{ html()->form()->close() }}
                                  @endif
                               </TD>
                               <TD class="text-right">
-                                 {!! Form::open(['action' => ["\App\Http\Controllers\BillingController@deletePaymentMethod",$paymentMethod->id],'id' => 'deletePaymentMethodForm','method' => 'delete']) !!}
+                                 {{ html()->form('POST', action("\App\Http\Controllers\BillingController@deletePaymentMethod", [$paymentMethod->id]))->attributes(['id' => 'deletePaymentMethodForm'])->open() }}
+                                 @method('DELETE')
                                  <button class="btn btn-sm btn-disable-with-msg-on-click" data-message="{{utrans("billing.deleting")}}">
                                     <i class="fe fe-x-circle mr-2"></i>
                                     {{utrans("actions.delete")}}
                                  </button>
-                                 {!! Form::close() !!}
+                                 {{ html()->form()->close() }}
                               </TD>
                            </TR>
                            @endif

@@ -88,7 +88,8 @@ php_cli artisan route:clear >/dev/null
 php_cli artisan migrate --force
 # The key that unlocks /settings is random and only ever printed here, so keep
 # it where the tests can read it (support/settings.ts).
-php_cli artisan sonar:settingskey | sed -n 's/^Settings key is //p' | tr -d '\r\n' >"$runtime/settings-key"
+# --no-ansi: a CI runner sets FORCE_COLOR, and the colour codes would hide the line from sed.
+php_cli artisan sonar:settingskey --no-ansi | sed -n 's/^Settings key is //p' | tr -d '\r\n' >"$runtime/settings-key"
 if [ ! -s "$runtime/settings-key" ]; then
     echo "Could not read the settings key from 'php artisan sonar:settingskey'." >&2
     exit 1

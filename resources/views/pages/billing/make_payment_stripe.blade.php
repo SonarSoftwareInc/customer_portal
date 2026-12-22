@@ -48,7 +48,7 @@
             </div>
          </div>
 
-         {!! Form::open(['action' => '\App\Http\Controllers\BillingController@submitTokenizedPayment', 'id' => 'paymentForm', 'class' => 'mb-4', 'autocomplete' => 'on']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\BillingController@submitTokenizedPayment'))->attributes(['id' => 'paymentForm', 'class' => 'mb-4', 'autocomplete' => 'on'])->open() }}
          <div class="row mt-4">
          <div class="col-12">
                <div class="form-group">
@@ -76,7 +76,7 @@
                      {{utrans("billing.nameOnCard")}}
                   </label>
                   <!-- Input -->
-                  {!! Form::text("name",null,['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("billing.nameOnCard")]) !!}
+                  {{ html()->text("name")->attributes(['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("billing.nameOnCard")]) }}
                </div>
             </div>
 
@@ -95,7 +95,7 @@
                   <label>
                      {{utrans("billing.line1")}}
                   </label>
-                  {!! Form::text("line1",null,['id' => 'line1', 'class' => 'form-control', 'placeholder' => utrans("billing.line1--placeholder"), 'required' => true]) !!}
+                  {{ html()->text("line1")->attributes(['id' => 'line1', 'class' => 'form-control', 'placeholder' => utrans("billing.line1--placeholder")])->required() }}
                </div>
             </div>
             <div class="col-12 col-md-6">
@@ -103,7 +103,7 @@
                   <label>
                      {{utrans("billing.country")}}
                   </label>
-                  {!! Form::select("country",countries(),config("customer_portal.country"),['id' => 'country', 'class' => 'form-control', 'required' => true]) !!}
+                  {{ html()->select("country", countries(), config("customer_portal.country"))->attributes(['id' => 'country', 'class' => 'form-control'])->required() }}
                </div>
             </div>
             <div id="stateWrapper" class="col-12 col-md-6">
@@ -111,7 +111,7 @@
                   <label>
                      {{utrans("billing.state")}}
                   </label>
-                  {!! Form::select("state",subdivisions(config("customer_portal.country")),config("customer_portal.state"),['id' => 'state', 'class' => 'form-control', 'required' => true]) !!}
+                  {{ html()->select("state", subdivisions(config("customer_portal.country")), config("customer_portal.state"))->attributes(['id' => 'state', 'class' => 'form-control'])->required() }}
                </div>
             </div>
             <div class="col-12 col-md-6">
@@ -119,7 +119,7 @@
                   <label>
                      {{utrans("billing.city")}}
                   </label>
-                  {!! Form::text("city",null,['id' => 'city', 'class' => 'form-control', 'placeholder' => utrans("billing.city"), 'required' => true]) !!}
+                  {{ html()->text("city")->attributes(['id' => 'city', 'class' => 'form-control', 'placeholder' => utrans("billing.city")])->required() }}
                </div>
             </div>
             <div class="col-12 col-md-6">
@@ -127,7 +127,7 @@
                   <label>
                      {{utrans("billing.zip")}}
                   </label>
-                  {!! Form::text("zip",null,['id' => 'zip', 'class' => 'form-control', 'placeholder' => utrans("billing.zip--placeholder"), 'required' => true]) !!}
+                  {{ html()->text("zip")->attributes(['id' => 'zip', 'class' => 'form-control', 'placeholder' => utrans("billing.zip--placeholder")])->required() }}
                </div>
             </div>
             <div class="col-6 ">
@@ -145,12 +145,12 @@
                   <label>
                      {{utrans("billing.amountToPay")}} {{ isset($additionalPaymentInformation['transaction_currency']) ? '(' . $additionalPaymentInformation['transaction_currency'] . ')' : '' }}
                   </label>
-                  {!! Form::number("amount",number_format($billingDetails->balance_due,2,".",""),['id' => 'amount', 'class' => 'form-control', 'step' => 'any', 'required' => true]) !!}
+                  {{ html()->input('number', "amount", number_format($billingDetails->balance_due,2,".",""))->attributes(['id' => 'amount', 'class' => 'form-control', 'step' => 'any'])->required() }}
                </div>
             </div>
             <div class="col-auto new_card">
                <div class="custom-control custom-checkbox-toggle mt-1">
-                  {!! Form::checkbox("makeAuto",1,false,['id' => 'makeAuto', 'class' => 'custom-control-input']) !!}
+                  {{ html()->checkbox("makeAuto", false)->attributes(['id' => 'makeAuto', 'class' => 'custom-control-input']) }}
                   <label class="custom-control-label" for="makeAuto"></label>
                </div>
             </div>
@@ -225,7 +225,7 @@
                <input type="hidden" name="payment_tracker_id" value="{{uniqid("", true)}}" />
                <button id="submit_payment" type="submit" class="btn btn-primary">{{utrans("billing.submitPayment")}}</button>
             </div>
-            {!! Form::close() !!}
+            {{ html()->form()->close() }}
          </div>
       </div>
       <!-- / .row -->

@@ -1,6 +1,7 @@
 <?php
 
 use Tests\Feature\Payments\Support\FakeStripeClient;
+use Tests\Support\SonarApi;
 
 require_once __DIR__.'/Support/helpers.php';
 
@@ -31,7 +32,7 @@ it('shows the balance due and offers to pay exactly that amount', function () {
         ->get(PAYMENTS_PAGE)
         ->assertOk()
         ->assertSee('$54.99')
-        ->assertSee('name="amount" type="number" value="54.99"', false)
+        ->assertSee('type="number" name="amount" id="amount" value="54.99"', false)
         ->assertSee('action="http://localhost/portal/billing/payment"', false);
 });
 
@@ -49,7 +50,7 @@ it('formats the amount to pay with two decimals and no thousands separator', fun
         ->get(PAYMENTS_PAGE)
         ->assertOk()
         ->assertSee('$1,234.50')
-        ->assertSee('name="amount" type="number" value="1234.50"', false);
+        ->assertSee('type="number" name="amount" id="amount" value="1234.50"', false);
 });
 
 it('lists only the invoices that still have an amount due', function () {
@@ -203,6 +204,17 @@ it('shows no card logos when Sonar has no card processor enabled', function () {
         ->assertDontSee('creditcards/visa.svg');
 });
 
+it('still takes payments, without card logos, when Sonar cannot say which processor is enabled', function () {
+    sonar()->failWith('GET', '/accounts/credit_card_processors/'.SonarApi::ACCOUNT_ID.'/enabled', 422, 'Internal detail');
+
+    $this->withSession(customerSession())
+        ->get(PAYMENTS_PAGE)
+        ->assertOk()
+        ->assertSee('id="paymentForm"', false)
+        ->assertDontSee('/assets/svg/creditcards/', false)
+        ->assertDontSee('Internal detail');
+});
+
 it('shows the policy links and contact details from the portal settings', function () {
     systemSetting([
         'isp_name' => 'Example Fibre',
@@ -283,7 +295,7 @@ describe('with Stripe enabled', function () {
             ->assertSee('data-secret="seti_123_secret_abc"', false)
             ->assertSee('data-key="pk_test_public"', false)
             ->assertSee('action="http://localhost/portal/billing/tokenized_payment"', false)
-            ->assertSee('name="amount" type="number" value="54.99"', false)
+            ->assertSee('type="number" name="amount" id="amount" value="54.99"', false)
             ->assertDontSee('name="cc-number"', false)
             ->assertDontSee('sk_test_private');
     });

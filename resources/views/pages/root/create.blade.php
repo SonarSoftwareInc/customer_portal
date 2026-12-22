@@ -8,34 +8,34 @@
          </a>
          <h1 class="fake-half">{{trans("headers.createYourAccount",[],$language)}}</h1>
          <p>{{trans("register.creationDescription",[],$language)}}</p>
-         {!! Form::open(['action' => ['\App\Http\Controllers\AuthenticationController@createAccount', 'token' => $creationToken->token], 'id' => 'createForm', 'method' => 'post']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\AuthenticationController@createAccount', ['token' => $creationToken->token]))->attributes(['id' => 'createForm'])->open() }}
          <div class="label label-text">
             <label for="email">{{trans("register.email",[],$language)}}</label>
-            {!! Form::email("email",null,['id' => 'email', 'placeholder' => trans("register.email",[],$language)]) !!}
+            {{ html()->email("email")->attributes(['id' => 'email', 'placeholder' => trans("register.email",[],$language)]) }}
          </div>
          <div class="label label-text">
             <label for="username">{{trans("register.username",[],$language)}}</label>
-            {!! Form::text("username",null,['id' => 'username', 'placeholder' => trans("register.username",[],$language)]) !!}
+            {{ html()->text("username")->attributes(['id' => 'username', 'placeholder' => trans("register.username",[],$language)]) }}
          </div>
          <div class="label label-text">
             <label for="password">{{trans("register.password",[],$language)}}</label>
-            {!! Form::password("password",['id' => 'password', 'placeholder' => trans("register.password",[],$language)]) !!}
+            {{ html()->password("password")->attributes(['id' => 'password', 'placeholder' => trans("register.password",[],$language)]) }}
          </div>
          <div class="label label-text">
             <label for="password_confirmation">{{trans("register.confirmPassword",[],$language)}}</label>
-            {!! Form::password("password_confirmation",['id' => 'password_confirmation', 'placeholder' => trans("register.confirmPassword",[],$language)]) !!}
+            {{ html()->password("password_confirmation")->attributes(['id' => 'password_confirmation', 'placeholder' => trans("register.confirmPassword",[],$language)]) }}
          </div>
          <div class="half vcenter label">
             <div><button type="submit" value="{{trans("actions.createAccount",[],$language)}}">{{trans("actions.createAccount",[],$language)}}</button></div>
          </div>
-         {!! Form::close() !!}
+         {{ html()->form()->close() }}
          <small><a href="{{action([\App\Http\Controllers\AuthenticationController::class, 'index'])}}">{{trans("register.back",[],$language)}}</a></small>
       </section>
    </div>
 </body>
 @endsection
 @section('additionalJS')
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
 window.onbeforeunload = function(e){
     document.getElementById('main').className = 'section content animated fadeOutUp';
 }

@@ -62,12 +62,12 @@
    </div>
    <div class="card">
       <div class="card-body">
-         {!! Form::open(['action' => ['\App\Http\Controllers\TicketController@postReply', 'tickets' => $ticket->getTicketID()], 'id' => 'replyForm', 'method' => 'post']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\TicketController@postReply', ['tickets' => $ticket->getTicketID()]))->attributes(['id' => 'replyForm'])->open() }}
          <div class="form-group">
-            {!! Form::textarea("reply",null,['class' => 'form-control', 'id' => 'reply', 'placeholder' => utrans("tickets.postAReplyPlaceholder")]) !!}
+            {{ html()->textarea("reply")->attributes(['class' => 'form-control', 'id' => 'reply', 'placeholder' => utrans("tickets.postAReplyPlaceholder"), 'cols' => 50, 'rows' => 10]) }}
          </div>
          <button type="submit" id="submitButton" class="btn btn-outline-primary">{{utrans("actions.postReply")}}</button>
-         {!! Form::close() !!}
+         {{ html()->form()->close() }}
       </div>
    </div>
 </div>

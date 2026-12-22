@@ -47,6 +47,23 @@ function paymentsCard(array $overrides = []): array
     ], $overrides);
 }
 
+/** A payment the card processor declined, as Sonar reports it. */
+function paymentsDeclined(): array
+{
+    return [
+        'id' => 7001,
+        'amount' => 54.99,
+        'payment_method_id' => 6001,
+        'type' => 'credit card',
+        'response_message' => 'Do not honour',
+        'transaction_id' => 'transaction-1',
+        'success' => false,
+        'reversed' => false,
+        'reversed_at' => null,
+        'date' => '2029-12-03 12:00:00',
+    ];
+}
+
 /** What the payment form posts when the customer pays with a card they type in. */
 function paymentsNewCardForm(array $overrides = []): array
 {
@@ -99,7 +116,7 @@ function paymentsErrors(): array
 
 /**
  * Where the portal sends the customer after a payment: the billing page. Three
- * routes lead to it and Laravel picks the last one registered, so ask Laravel
+ * routes lead to it and Laravel picks the first one registered, so ask Laravel
  * rather than spelling a path out.
  */
 function paymentsBillingPage(): string

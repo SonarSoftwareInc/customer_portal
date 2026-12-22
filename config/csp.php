@@ -1,26 +1,63 @@
 <?php
 
+use App\Services\Csp\Policies\SonarCustomerPortalPolicy;
+use Spatie\Csp\Nonce\RandomString;
+
 return [
 
     /*
-     * A policy will determine which CSP headers will be set. A valid CSP policy is
-     * any class that extends `Spatie\Csp\Policies\Policy`
+     * The presets that make up the Content-Security-Policy header. A preset is
+     * any class that implements `Spatie\Csp\Preset`.
      */
-    'policy' => App\Services\Csp\Policies\SonarCustomerPortalPolicy::class,
+    'presets' => [
+        SonarCustomerPortalPolicy::class,
+    ],
 
     /*
-     * This policy which will be put in report only mode. This is great for testing out
-     * a new policy or changes to existing csp policy without breaking anything.
+     * Additional directives for the policy, on top of the presets.
      */
-    'report_only_policy' => '',
+    'directives' => [
+        //
+    ],
+
+    /*
+     * Presets and directives for a report-only policy, which browsers report
+     * violations of without enforcing it.
+     */
+    'report_only_presets' => [
+        //
+    ],
+
+    'report_only_directives' => [
+        //
+    ],
 
     /*
      * All violations against the policy will be reported to this url.
      * A great service you could use for this is https://report-uri.com/
-     *
-     * You can override this setting by calling `reportTo` on your policy.
      */
     'report_uri' => env('CSP_REPORT_URI', ''),
+
+    /*
+     * A separate report url for the report-only policy. When empty, it uses
+     * `report_uri` above.
+     */
+    'report_only_uri' => env('CSP_REPORT_ONLY_URI', ''),
+
+    /*
+     * The name of the reporting endpoint violations are sent to, for each
+     * policy. The endpoint itself is defined in `reporting_endpoints`.
+     */
+    'report_to' => env('CSP_REPORT_TO', ''),
+
+    'report_only_to' => env('CSP_REPORT_ONLY_TO', ''),
+
+    /*
+     * The endpoints of the `Reporting-Endpoints` header, as name => url.
+     */
+    'reporting_endpoints' => [
+        //
+    ],
 
     /*
      * Headers will only be added if this setting is set to true.
@@ -28,7 +65,18 @@ return [
     'enabled' => env('CSP_ENABLED', true),
 
     /*
+     * Whether headers are added while Vite is hot reloading. The portal does
+     * not use Vite.
+     */
+    'enabled_while_hot_reloading' => env('CSP_ENABLED_WHILE_HOT_RELOADING', false),
+
+    /*
      * The class responsible for generating the nonces used in inline tags and headers.
      */
-    'nonce_generator' => Spatie\Csp\Nonce\RandomString::class,
+    'nonce_generator' => RandomString::class,
+
+    /*
+     * Set to false to leave nonces out of the policy.
+     */
+    'nonce_enabled' => env('CSP_NONCE_ENABLED', true),
 ];

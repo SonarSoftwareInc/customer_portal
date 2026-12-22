@@ -24,7 +24,8 @@
             <span class="fe fe-settings"></span> {{utrans("profile.changeYourDetails")}}
          </h6>
          <br>
-         {!! Form::open(['action' => '\App\Http\Controllers\ProfileController@update','id' => 'profileForm','method' => 'PATCH']) !!}
+         {{ html()->form('POST', action('\App\Http\Controllers\ProfileController@update'))->attributes(['id' => 'profileForm'])->open() }}
+         @method('PATCH')
          <form class="mb-4">
             <div class="row">
                <div class="col-12">
@@ -35,7 +36,7 @@
                         {{utrans("profile.name")}}
                      </label>
                      <!-- Input -->
-                     {!! Form::text("name",$contact->getName(),['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("profile.name--placeholder")]) !!}
+                     {{ html()->text("name", $contact->getName())->attributes(['id' => 'name', 'class' => 'form-control', 'placeholder' => utrans("profile.name--placeholder")]) }}
                   </div>
                </div>
                <div class="col-12">
@@ -50,7 +51,7 @@
                         {{utrans("profile.emailUsedFor")}}
                      </small>
                      <!-- Input -->
-                     {!! Form::email("email_address",$contact->getEmailAddress(),['id' => 'email_address', 'class' => 'form-control', 'placeholder' => utrans("profile.emailAddress--placeholder")]) !!}
+                     {{ html()->email("email_address", $contact->getEmailAddress())->attributes(['id' => 'email_address', 'class' => 'form-control', 'placeholder' => utrans("profile.emailAddress--placeholder")]) }}
                   </div>
                </div>
                <div class="col-12 col-md-6">
@@ -62,9 +63,9 @@
                      </label>
                      <!-- Input -->
                      @if($country === 'US')
-                     {!! Form::tel("home_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::HOME],['id' => 'home_phone', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.homePhone--placeholder")]) !!}
+                     {{ html()->input('tel', "home_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::HOME])->attributes(['id' => 'home_phone', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.homePhone--placeholder")]) }}
                      @else
-                     {!! Form::tel("home_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::HOME],['id' => 'home_phone', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.homePhone--placeholder")]) !!}
+                     {{ html()->input('tel', "home_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::HOME])->attributes(['id' => 'home_phone', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.homePhone--placeholder")]) }}
                      @endif
                   </div>
                </div>
@@ -77,9 +78,9 @@
                      </label>
                      <!-- Input -->
                      @if($country === 'US')
-                     {!! Form::tel("mobile_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::MOBILE],['id' => 'mobile_phone', 'class' => 'form-control mb-3','data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.mobilePhone--placeholder")]) !!}
+                     {{ html()->input('tel', "mobile_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::MOBILE])->attributes(['id' => 'mobile_phone', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.mobilePhone--placeholder")]) }}
                      @else
-                     {!! Form::tel("mobile_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::MOBILE],['id' => 'mobile_phone', 'class' => 'form-control mb-3','placeholder' => utrans("profile.mobilePhone--placeholder")]) !!}
+                     {{ html()->input('tel', "mobile_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::MOBILE])->attributes(['id' => 'mobile_phone', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.mobilePhone--placeholder")]) }}
                      @endif
                   </div>
                </div>
@@ -92,9 +93,9 @@
                      </label>
                      <!-- Input -->
                      @if($country === 'US')
-                     {!! Form::tel("work_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::WORK],['id' => 'work_phone', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.workPhone--placeholder")]) !!}
+                     {{ html()->input('tel', "work_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::WORK])->attributes(['id' => 'work_phone', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.workPhone--placeholder")]) }}
                      @else
-                     {!! Form::tel("work_phone",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::WORK],['id' => 'work_phone', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.workPhone--placeholder")]) !!}
+                     {{ html()->input('tel', "work_phone", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::WORK])->attributes(['id' => 'work_phone', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.workPhone--placeholder")]) }}
                      @endif
                   </div>
                </div>
@@ -107,9 +108,9 @@
                      </label>
                      <!-- Input -->
                      @if($country === 'US')
-                     {!! Form::tel("fax",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::FAX],['id' => 'fax', 'class' => 'form-control mb-3','data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.fax--placeholder")]) !!}
+                     {{ html()->input('tel', "fax", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::FAX])->attributes(['id' => 'fax', 'class' => 'form-control mb-3', 'data-mask' => '(000) 000-0000', 'placeholder' => utrans("profile.fax--placeholder")]) }}
                      @else
-                     {!! Form::tel("fax",$phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::FAX],['id' => 'fax', 'class' => 'form-control mb-3','placeholder' => utrans("profile.fax--placeholder")]) !!}
+                     {{ html()->input('tel', "fax", $phoneNumbers[\SonarSoftware\CustomerPortalFramework\Models\PhoneNumber::FAX])->attributes(['id' => 'fax', 'class' => 'form-control mb-3', 'placeholder' => utrans("profile.fax--placeholder")]) }}
                      @endif
                   </div>
                </div>
@@ -118,7 +119,7 @@
                      {{utrans("profile.updateDetails")}}
                   </button>
                </div>
-               {!! Form::close() !!}
+               {{ html()->form()->close() }}
             </div>
             <!-- / .row -->
             <!-- Divider -->
@@ -130,7 +131,8 @@
             <br>
             <div class="row">
                <div class="col-12 col-md-6">
-                  {!! Form::open(['action' => '\App\Http\Controllers\ProfileController@updatePassword','id' => 'passwordForm','class' => 'form','method' => 'PATCH']) !!}
+                  {{ html()->form('POST', action('\App\Http\Controllers\ProfileController@updatePassword'))->attributes(['id' => 'passwordForm', 'class' => 'form'])->open() }}
+                  @method('PATCH')
                   <!-- Password -->
                   <div class="form-group">
                      <!-- Label -->
@@ -138,13 +140,13 @@
                         {{utrans("profile.currentPassword")}}
                      </label>
                      <!-- Input -->
-                     {!! Form::password("current_password",['type' => 'password','id' => 'current_password', 'class' => 'form-control']) !!}
+                     {{ html()->password("current_password")->attributes(['id' => 'current_password', 'class' => 'form-control']) }}
                   </div>
                   <div class="form-group">
                      <label>
                         {{utrans("profile.newPassword")}}
                      </label>
-                     {!! Form::password("new_password",['type' => 'password','id' => 'new_password', 'class' => 'form-control']) !!}
+                     {{ html()->password("new_password")->attributes(['id' => 'new_password', 'class' => 'form-control']) }}
                   </div>
                   <div class="form-group">
                      <label>
@@ -153,13 +155,13 @@
                      <small class="form-text text-muted">
                         {{utrans("profile.passwordConfirm--helper")}}
                      </small>
-                     {!! Form::password("new_password_confirmation",['type' => 'password','id' => 'new_password_confirmation', 'class' => 'form-control']) !!}
+                     {{ html()->password("new_password_confirmation")->attributes(['id' => 'new_password_confirmation', 'class' => 'form-control']) }}
                   </div>
                   <button type="submit" class="btn btn-outline-primary">
                      {{utrans("profile.changePassword")}}
                   </button>
                </div>
-               {!! Form::close() !!}
+               {{ html()->form()->close() }}
             </div>
          </form>
       </div>

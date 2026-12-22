@@ -187,7 +187,7 @@ This portal is built using [Laravel](https://laravel.com/). You are welcome to f
 
 There are two suites. Both run in GitHub Actions on every pull request that is ready for review and on every push to `master` (see `.github/workflows/tests.yml`), and neither needs a Sonar instance or any credentials.
 
-**PHP tests** use [Pest](https://pestphp.com) and live in `tests/`. They need PHP 8.2 or newer with the `pdo_sqlite` extension, and Node 20 or newer:
+**PHP tests** use [Pest](https://pestphp.com) and live in `tests/`. They need PHP 8.3 or newer with the `pdo_sqlite` extension, and Node 20 or newer:
 
 ```bash
 composer install

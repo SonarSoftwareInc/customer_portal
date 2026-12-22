@@ -45,7 +45,7 @@ class ProfileController extends Controller
                 $phoneNumbers[$phoneNumber->getType()] = $phoneNumber->getNumber();
             }
         }
-        $country = SystemSetting::first()->country;
+        $country = SystemSetting::first()->country ?? config('customer_portal.country');
 
         return view('pages.profile.show', compact('contact', 'phoneNumbers', 'country'));
     }

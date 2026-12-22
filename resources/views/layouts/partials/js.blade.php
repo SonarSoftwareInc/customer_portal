@@ -1,4 +1,4 @@
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
 close=document.getElementById("close");close.addEventListener('click',function(){close.classList.add("csp_style3"); setTimeout(function(){ close.classList.add("csp_style1"); }, 600); },false);
    var _portal = {
        currencySymbol: '{{config("customer_portal.currency_symbol")}}',
@@ -8,7 +8,7 @@ close=document.getElementById("close");close.addEventListener('click',function()
 </script>
 <script src="/assets/libs/jquery/dist/jquery.min.js"></script>
 <script src="/assets/lang.dist.js"></script>
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    // Set the current user's selected language for Lang.js
    if (typeof Lang !== 'undefined') {
        Lang.setLocale('{{$language ?? config("app.locale")}}');
@@ -23,7 +23,7 @@ close=document.getElementById("close");close.addEventListener('click',function()
 <script src="/assets/libs/jquery-payment-plugin/jquery.payment.min.js"></script>
 <script src="/assets/libs/moment/moment.min.js"></script>
 <script src="https://js.stripe.com/v3/"></script>
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
    moment.locale('{{config("app.locale")}}');
    $(document).ready(function(){
    $.ajaxSetup({headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')}});$(".languageSelector").change(function(){var language = $(this).val();$.ajax("/language",{data: {language: language},dataType: 'json',type: 'POST'}).then(function() {setTimeout(function(){location.reload();}, 100);});});});
@@ -38,7 +38,7 @@ close=document.getElementById("close");close.addEventListener('click',function()
        return _portal.currencySymbol + s + (j ? i.substr(0, j) + t : "") + i.substr(j).replace(/(\d{3})(?=\d)/g, "$1" + t) + (c ? d + Math.abs(n - i).toFixed(c).slice(2) : "");
    };
 </script>
-<script nonce="{{ csp_nonce() }}">
+<script @cspNonce>
     $(document).ready(function() {
         $('.btn-disable-with-msg-on-click').each(function(idx, button) {
             $(button).on('click', function() {

@@ -151,7 +151,12 @@ class BillingController extends Controller
         $dateToday = Carbon::now(config('app.timezone'))->format('Y-m-d');
 
         $invoices = $this->getOutstandingAccountInvoices();
-        $enabledPrimaryCreditCardProcessor = $this->accountController->getEnabledCreditCardProcessor(get_user()->account_id)[0] ?? null;
+        try {
+            $enabledPrimaryCreditCardProcessor = $this->accountController->getEnabledCreditCardProcessor(get_user()->account_id)[0] ?? null;
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+            $enabledPrimaryCreditCardProcessor = null;
+        }
 
         if (config('customer_portal.stripe_enabled') == 1) {
             $stripe = new PortalStripe();
@@ -531,14 +536,6 @@ class BillingController extends Controller
             );
         } catch (Exception $e) {
             throw new InvalidArgumentException(utrans('billing.errorSubmittingPayment'));
-        }
-
-        if ($result->success !== true) {
-            if ($result->message !== '') {
-                return $result;
-            }
-            // Otherwise card save failed - throw exception (status quo)
-            throw new InvalidArgumentException(utrans('errors.paymentFailedNoReason'));
         }
 
         unset($creditCard);
