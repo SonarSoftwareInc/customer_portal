@@ -306,6 +306,19 @@ delete_certificate() {
     rm -rf "$RENEWAL_CONF"
 }
 
+# The portal and certbot containers can write to data/certbot/conf. This script
+# runs as root on the host, so a link there that leads anywhere else must not
+# get it to change or delete files outside that folder.
+CONF_REAL=$(realpath -m ./data/certbot/conf)
+for dir in live archive renewal; do
+    if [ "$(realpath -m "./data/certbot/conf/$dir")" != "$CONF_REAL/$dir" ]; then
+        echo "### data/certbot/conf/$dir is a link, and this script does not follow it. Remove the link itself with"
+        echo "###   sudo rm ./data/certbot/conf/$dir"
+        echo "### then run this script again."
+        exit 1
+    fi
+done
+
 if [ "$SKIP_CERTBOT" = true ]; then
     # Let's Encrypt cannot reach a portal behind a proxy that handles HTTPS, so
     # the certbot container must stop trying to renew a certificate it issued
@@ -330,10 +343,7 @@ if [ "$SKIP_CERTBOT" = true ]; then
         fi
     fi
 
-    # The portal and certbot containers can write to data/certbot/conf. This
-    # script runs as root on the host, so a link there that leads anywhere else
-    # must not get it to change that file. certbot's own links stay inside.
-    CONF_REAL=$(realpath -m ./data/certbot/conf)
+    # certbot's own links from live/ into archive/ stay inside the folder.
     for path in "$CERT_DIR" "$CERT_DIR/fullchain.pem" "$CERT_DIR/privkey.pem"; do
         if [ -e "$path" ] || [ -L "$path" ]; then
             target=$(realpath -m "$path")
