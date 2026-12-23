@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f88b0acf2e88f0c066aa9732183aa12a",
+    "content-hash": "f54262f25365245a38fa54b5aa34aef6",
     "packages": [
         {
             "name": "bjeavons/zxcvbn-php",
@@ -3910,16 +3910,16 @@
         },
         {
             "name": "sonarsoftwareinc/customer_portal_framework",
-            "version": "2.0.8",
+            "version": "2.0.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/SonarSoftwareInc/customer_portal_framework.git",
-                "reference": "dfaafdbd3b9dd16242855bf7bb72f43431bec12d"
+                "reference": "300f30bdb98306cd0ca80d57ed8b833eecd32937"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/SonarSoftwareInc/customer_portal_framework/zipball/dfaafdbd3b9dd16242855bf7bb72f43431bec12d",
-                "reference": "dfaafdbd3b9dd16242855bf7bb72f43431bec12d",
+                "url": "https://api.github.com/repos/SonarSoftwareInc/customer_portal_framework/zipball/300f30bdb98306cd0ca80d57ed8b833eecd32937",
+                "reference": "300f30bdb98306cd0ca80d57ed8b833eecd32937",
                 "shasum": ""
             },
             "require": {
@@ -3927,7 +3927,10 @@
                 "guzzlehttp/guzzle": "^7.0",
                 "nesbot/carbon": "^2.0 || ^3.0",
                 "php": "^8.2",
-                "vlucas/phpdotenv": "*"
+                "vlucas/phpdotenv": "^5.0"
+            },
+            "require-dev": {
+                "pestphp/pest": "^3.8 || ^4.0"
             },
             "type": "library",
             "autoload": {
@@ -3936,6 +3939,16 @@
                 },
                 "files": [
                     "src/Helpers/functions.php"
+                ]
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "SonarSoftware\\CustomerPortalFramework\\Tests\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
                 ]
             },
             "license": [
@@ -3961,9 +3974,9 @@
             "support": {
                 "email": "support@sonar.software",
                 "forum": "https://sonar.community",
-                "source": "https://github.com/SonarSoftwareInc/customer_portal_framework/tree/2.0.8"
+                "source": "https://github.com/SonarSoftwareInc/customer_portal_framework/tree/2.0.10"
             },
-            "time": "2026-12-22T20:49:32+00:00"
+            "time": "2026-12-23T21:24:31+00:00"
         },
         {
             "name": "spatie/backtrace",

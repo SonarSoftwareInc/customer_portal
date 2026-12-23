@@ -294,10 +294,10 @@ describe('buying a top off', function () {
         $this->withSession(customerSession())->get('/portal/data_usage')->assertOk()->assertSee('125GB');
     });
 
-    it('keeps showing the cached cap when the order failed', function () {
+    it('keeps showing the cached cap when Sonar refused the order', function () {
         $this->withSession(customerSession())->get('/portal/data_usage')->assertSee('115GB');
 
-        sonar()->failWith('POST', ACCOUNT_TOP_OFF_PATH, 500);
+        sonar()->failWith('POST', ACCOUNT_TOP_OFF_PATH, 422);
         $this->withSession(customerSession())->post('/portal/data_usage/add_top_off', ['quantity' => 1]);
         $this->withSession(customerSession())->get('/portal/data_usage')->assertOk();
 

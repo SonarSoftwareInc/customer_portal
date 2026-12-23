@@ -7,7 +7,9 @@ use App\GoCardlessToken;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 
 class GoCardlessController extends Controller
 {
@@ -21,12 +23,20 @@ class GoCardlessController extends Controller
         }
 
         try {
-            $gocardless = new GoCardless();
+            $gocardless = app(GoCardless::class);
             $result = $gocardless->completeRedirect($gocardlessToken);
             $controller = new BillingController();
             $controller->clearBillingCache();
 
             return Redirect::away($result);
+        } catch (NoResponseException $e) {
+            Log::error($e->getMessage());
+            (new BillingController())->rememberUnknownOutcome();
+
+            return redirect()
+                ->action([\App\Http\Controllers\BillingController::class, 'index'])
+                ->withErrors(utrans('errors.paymentMethodOutcomeUnknown'))
+                ->with('outcome_unknown', true);
         } catch (Exception $e) {
             return redirect()->action([\App\Http\Controllers\BillingController::class, 'index'])->withErrors(utrans('errors.invalidRedirectFlowID'));
         }
