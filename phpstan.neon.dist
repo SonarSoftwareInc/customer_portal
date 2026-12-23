@@ -18,6 +18,3 @@ parameters:
         -
             message: '#Variable \$validator might not be defined\.#'
             path: resources/views/vendor/jsvalidation/bootstrap.php
-        -
-            message: '#Access to an undefined property PayPal\\Api\\Transaction::\$related_resources\.#'
-            path: app/Http/Controllers/PayPalController.php

@@ -31,9 +31,21 @@ function paymentsPayPalPayment(array $overrides = []): array
     ], $overrides);
 }
 
-function paymentsPayPalToken(int $accountId = 1001, string $token = 'token-of-ada'): PaypalTemporaryToken
+function paymentsPayPalToken(int $accountId = 1001, string $token = 'token-of-ada', ?string $paymentId = 'PAY-123'): PaypalTemporaryToken
 {
-    return PaypalTemporaryToken::create(['account_id' => $accountId, 'token' => $token]);
+    return PaypalTemporaryToken::create(['account_id' => $accountId, 'token' => $token, 'payment_id' => $paymentId]);
+}
+
+/** paymentsPayPalPayment() with the sale PayPal reports changed by $sale. */
+function paymentsPayPalPaymentWithSale(array $sale): array
+{
+    $payment = paymentsPayPalPayment();
+    $payment['transactions'][0]['related_resources'][0]['sale'] = array_merge(
+        $payment['transactions'][0]['related_resources'][0]['sale'],
+        $sale
+    );
+
+    return $payment;
 }
 
 function paymentsPayPalReturnUrl(string $token, string $outcome = 'complete', array $query = []): string
@@ -265,6 +277,118 @@ describe('completing a payment', function () {
         expect(sonar()->requestsTo('GET', PAYMENTS_ACCOUNT.'/billing_details'))->toHaveCount(2);
     });
 
+    it('completes a payment started in the portal when PayPal sends the customer back with it', function () {
+        $this->paypal->respondWith('POST', '/v1/payments/payment', [
+            'id' => 'PAY-123',
+            'state' => 'created',
+            'links' => [['href' => PAYMENTS_PAYPAL_APPROVAL_URL, 'rel' => 'approval_url', 'method' => 'REDIRECT']],
+        ], 201);
+
+        $this->withSession(customerSession())->post(PAYMENTS_PAGE, ['payment_method' => 'paypal', 'amount' => '25.50']);
+        $returnUrl = $this->paypal->requestsTo('POST', '/v1/payments/payment')[0]['body']['redirect_urls']['return_url'];
+
+        $this->withSession(customerSession())
+            ->get($returnUrl.'?'.http_build_query(['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('billing.paypalSuccess'));
+
+        expect(sonar()->requestsTo('POST', PAYMENTS_SONAR_PAYPAL))->toHaveCount(1);
+    });
+
+    it('applies nothing when PayPal sends the customer back with a payment other than the one started with the token', function (?string $startedPayment, string $returnedPayment) {
+        paymentsPayPalToken(paymentId: $startedPayment);
+        $this->paypal
+            ->respondWith('GET', "/v1/payments/payment/$returnedPayment", paymentsPayPalPayment(['id' => $returnedPayment]))
+            ->respondWith('POST', "/v1/payments/payment/$returnedPayment/execute", paymentsPayPalPayment(['id' => $returnedPayment]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => $returnedPayment, 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.paypalTokenInvalid'))
+            ->assertDontSee(__('billing.paypalSuccess'));
+
+        expect($this->paypal->requests())->toBe([])
+            ->and(sonar()->requestsBeyondContact())->toBe([])
+            ->and(PaypalTemporaryToken::count())->toBe(0);
+    })->with([
+        'another payment' => ['PAY-123', 'PAY-999'],
+        'a token with no payment' => [null, 'PAY-123'],
+    ]);
+
+    it('applies nothing when PayPal has not completed the sale', function (string $saleState) {
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPaymentWithSale(['state' => $saleState]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.failedToApplyPaypalPayment'))
+            ->assertDontSee(__('billing.paypalSuccess'));
+
+        expect(sonar()->requestsBeyondContact())->toBe([]);
+    })->with(['pending', 'denied']);
+
+    it('applies nothing when the sale is in a currency other than the configured one', function () {
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPaymentWithSale([
+            'amount' => ['total' => '25.50', 'currency' => 'JPY'],
+        ]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.failedToApplyPaypalPayment'))
+            ->assertDontSee(__('billing.paypalSuccess'));
+
+        expect(sonar()->requestsBeyondContact())->toBe([]);
+    });
+
+    it('applies nothing when PayPal reports no sale for the payment', function () {
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPayment([
+            'transactions' => [['amount' => ['total' => '25.50', 'currency' => 'USD'], 'related_resources' => []]],
+        ]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.failedToApplyPaypalPayment'));
+
+        expect(sonar()->requestsBeyondContact())->toBe([]);
+    });
+
+    it('applies nothing when PayPal reports a completed sale without an amount', function () {
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPayment([
+            'transactions' => [[
+                'amount' => ['total' => '25.50', 'currency' => 'USD'],
+                'related_resources' => [['sale' => ['id' => 'SALE-789', 'state' => 'completed']]],
+            ]],
+        ]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('errors.failedToApplyPaypalPayment'));
+
+        expect(sonar()->requestsBeyondContact())->toBe([]);
+    });
+
+    it('records a completed sale in the configured currency', function () {
+        config(['customer_portal.paypal_currency_code' => 'CAD']);
+        paymentsPayPalToken();
+        $this->paypal->respondWith('GET', '/v1/payments/payment/PAY-123', paymentsPayPalPaymentWithSale([
+            'amount' => ['total' => '25.50', 'currency' => 'CAD'],
+        ]));
+
+        $this->withSession(customerSession())
+            ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertOk()
+            ->assertSee(__('billing.paypalSuccess'));
+
+        expect(sonar()->requestsTo('POST', PAYMENTS_SONAR_PAYPAL))->toHaveCount(1);
+    });
+
     it('rejects a token that does not exist', function () {
         $this->withSession(customerSession())
             ->get(paymentsPayPalReturnUrl('made-up-token', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
@@ -367,7 +491,7 @@ describe('completing a payment', function () {
     });
 
     it('shows the PayPal error page when PayPal does not know the payment', function () {
-        paymentsPayPalToken();
+        paymentsPayPalToken(paymentId: 'PAY-unknown');
         $this->paypal->failWith('GET', '/v1/payments/payment/PAY-unknown', 404, 'INVALID_RESOURCE_ID');
 
         $this->withSession(customerSession())
@@ -384,7 +508,7 @@ describe('completing a payment', function () {
 
         expect(PaypalTemporaryToken::count())->toBe(1)
             ->and($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([]);
+            ->and(sonar()->requestsBeyondContact())->toBe([]);
     });
 });
 

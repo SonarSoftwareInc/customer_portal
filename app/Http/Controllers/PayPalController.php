@@ -13,6 +13,7 @@ use PayPal\Api\Payer;
 use PayPal\Api\Payment;
 use PayPal\Api\PaymentExecution;
 use PayPal\Api\RedirectUrls;
+use PayPal\Api\Sale;
 use PayPal\Api\Transaction;
 use PayPal\Auth\OAuthTokenCredential;
 use PayPal\Rest\ApiContext;
@@ -99,6 +100,10 @@ class PayPalController extends Controller
 
         $payment->create($this->apiContext);
 
+        // The return URL must carry the token before the payment exists, so the payment id is added afterwards.
+        $tempToken->payment_id = $payment->getId();
+        $tempToken->save();
+
         return $payment->getApprovalLink();
     }
 
@@ -123,6 +128,12 @@ class PayPalController extends Controller
             return view('pages.paypal.error', compact('error'));
         }
 
+        if ($request->input('paymentId') !== $token->payment_id) {
+            $error = utrans('errors.paypalTokenInvalid');
+
+            return view('pages.paypal.error', compact('error'));
+        }
+
         try {
             $payment = Payment::get($request->input('paymentId'), $this->apiContext);
             $execution = new PaymentExecution();
@@ -142,14 +153,20 @@ class PayPalController extends Controller
             return view('pages.paypal.error', compact('error'));
         }
 
+        $sale = $this->completedSale($payment);
+        if ($sale === null) {
+            $error = utrans('errors.failedToApplyPaypalPayment');
+
+            return view('pages.paypal.error', compact('error'));
+        }
+
         //POST the payment back into Sonar for storage
         try {
             $accountBillingController = new AccountBillingController();
-            $transaction = $payment->getTransactions()[0];
             $accountBillingController->storePayPalPayment(
                 get_user()->account_id,
-                $transaction->related_resources[0]->sale->amount->total,
-                $transaction->related_resources[0]->sale->id
+                $sale->getAmount()->getTotal(),
+                $sale->getId()
             );
         } catch (Exception $e) {
             $error = utrans('errors.failedToApplyPaypalPayment');
@@ -161,6 +178,32 @@ class PayPalController extends Controller
         $billingController->clearBillingCache();
 
         return view('pages.paypal.success');
+    }
+
+    /**
+     * The sale of the payment, if PayPal has completed it in the configured currency.
+     * A pending sale (an eCheck, for example) has not collected the money yet.
+     */
+    private function completedSale(Payment $payment): ?Sale
+    {
+        $relatedResources = ($payment->getTransactions()[0] ?? null)?->getRelatedResources() ?? [];
+        $sale = ($relatedResources[0] ?? null)?->getSale();
+        if ($sale === null || strtolower((string) $sale->getState()) !== 'completed') {
+            return null;
+        }
+
+        /** @var Amount|null $amount The SDK documents it as always set, but it is null if PayPal leaves it out. */
+        $amount = $sale->getAmount();
+        if ($amount === null) {
+            return null;
+        }
+
+        $currency = (string) $amount->getCurrency();
+        if ($currency === '' || strcasecmp($currency, (string) $this->currency) !== 0) {
+            return null;
+        }
+
+        return $sale;
     }
 
     /**
