@@ -9,7 +9,7 @@ return [
     'invalidSecurityCode' => 'El código de seguridad debe ser el número de 3 o 4 dígitos impreso en tu tarjeta.',
     'paymentFailed' => 'El pago falló: :error. Por favor verifica tus datos e inténtalo de nuevo.',
     'paymentFailedNoReason' => 'El pago falló. Por favor verifica tus datos e inténtalo de nuevo.',
-    'paymentOutcomeUnknown' => 'No pudimos confirmar tu pago. Es posible que aún se procese. Por favor, no vuelvas a pagar hasta que hayas revisado tus transacciones recientes en unos minutos, o contáctanos.',
+    'paymentOutcomeUnknown' => 'No pudimos confirmar si tu pago se procesó. Revisa tu monto adeudado en unos minutos antes de volver a intentarlo, o contáctanos si necesitas ayuda.',
     'paymentMethodOutcomeUnknown' => 'No pudimos confirmar que se agregó tu método de pago. Por favor, revisa tus métodos de pago en unos minutos antes de agregarlo de nuevo, o contáctanos.',
     'topOffOutcomeUnknown' => 'No pudimos confirmar tu compra. Es posible que la capacidad aún se agregue y se cobre a tu cuenta. Por favor, no la compres de nuevo hasta que hayas revisado tu uso de datos en unos minutos, o contáctanos.',
     'failedToUpdateProfile' => 'Error al actualizar el perfil. Por favor, inténtalo más tarde.',

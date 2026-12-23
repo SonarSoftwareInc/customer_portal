@@ -9,7 +9,7 @@ return [
     'invalidSecurityCode' => 'Le code de sécurité doit être le nombre de 3 ou 4 chiffres imprimé sur votre carte.',
     'paymentFailed' => 'Le paiement a échoué: :error. Veuillez vérifier vos informations et réessayer.',
     'paymentFailedNoReason' => 'Le paiement a échoué. Veuillez vérifier vos informations et réessayer.',
-    'paymentOutcomeUnknown' => 'Nous n’avons pas pu confirmer votre paiement. Il est possible qu’il soit tout de même traité. Veuillez ne pas payer de nouveau avant d’avoir vérifié vos transactions récentes dans quelques minutes, ou contactez-nous.',
+    'paymentOutcomeUnknown' => 'Nous n’avons pas pu confirmer si votre paiement a été effectué. Vérifiez votre montant dû dans quelques minutes avant toute nouvelle tentative, ou contactez-nous si vous avez besoin d’aide.',
     'paymentMethodOutcomeUnknown' => 'Nous n’avons pas pu confirmer l’ajout de votre méthode de paiement. Veuillez vérifier vos méthodes de paiement dans quelques minutes avant de l’ajouter de nouveau, ou contactez-nous.',
     'topOffOutcomeUnknown' => 'Nous n’avons pas pu confirmer votre achat. Il est possible que les données soient tout de même ajoutées et facturées à votre compte. Veuillez ne pas les acheter de nouveau avant d’avoir vérifié votre utilisation de données dans quelques minutes, ou contactez-nous.',
     'failedToUpdateProfile' => 'Impossible de mettre à jour ce profil. Veuillez réessayer plus tard.',

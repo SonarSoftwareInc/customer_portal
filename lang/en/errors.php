@@ -9,7 +9,7 @@ return [
     'invalidSecurityCode' => 'The security code must be the 3 or 4 digits printed on your card.',
     'paymentFailed' => 'Payment failed: :error. Please check your details and try again.',
     'paymentFailedNoReason' => 'Payment failed. Please check your details and try again.',
-    'paymentOutcomeUnknown' => 'We couldn\'t confirm your payment. It may still go through. Please don\'t pay again until you\'ve checked your recent transactions in a few minutes, or contact us.',
+    'paymentOutcomeUnknown' => 'We couldn\'t confirm whether your payment went through. Check your amount due in a few minutes before you make any further attempts, or contact us if you need assistance.',
     'paymentMethodOutcomeUnknown' => 'We couldn\'t confirm that your payment method was added. Please check your payment methods in a few minutes before you add it again, or contact us.',
     'topOffOutcomeUnknown' => 'We couldn\'t confirm your purchase. The capacity may still be added and charged to your account. Please don\'t buy it again until you\'ve checked your data usage in a few minutes, or contact us.',
     'failedToUpdateProfile' => 'Failed to update profile. Please try again later.',
