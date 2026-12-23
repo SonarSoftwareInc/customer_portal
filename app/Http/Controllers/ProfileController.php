@@ -9,6 +9,7 @@ use App\PasswordPolicy;
 use App\SystemSetting;
 use App\Services\ContactService;
 use App\Services\CustomerSession;
+use App\Traits\Throttles;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -17,11 +18,14 @@ use Illuminate\View\Factory;
 use Illuminate\View\View;
 use SonarSoftware\CustomerPortalFramework\Controllers\AccountAuthenticationController;
 use SonarSoftware\CustomerPortalFramework\Controllers\ContactController;
+use SonarSoftware\CustomerPortalFramework\Exceptions\AuthenticationException;
 use SonarSoftware\CustomerPortalFramework\Models\PhoneNumber;
 use SonarSoftware\CustomerPortalFramework\Models\Contact;
 
 class ProfileController extends Controller
 {
+    use Throttles;
+
     private $passwordPolicy;
     private ContactService $contactService;
 
@@ -58,6 +62,17 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $contact = $this->getContact();
+        //Checked before the setters run: the cache can hand back the same Contact instance on the next request
+        $emailChanged = strtolower(trim((string) $contact->getEmailAddress()))
+            !== strtolower(trim((string) $request->input('email_address')));
+
+        //The email address receives password resets, so changing it needs the current password
+        if ($emailChanged && ($error = $this->checkCurrentPassword($request->input('current_password'))) !== null) {
+            return redirect()
+                ->back()
+                ->withInput($request->except('current_password'))
+                ->withErrors(['current_password' => $error]);
+        }
 
         $contact->setName($request->input('name'));
 
@@ -82,7 +97,7 @@ class ProfileController extends Controller
         } catch (Exception $e) {
             return redirect()
                 ->back()
-                ->withInput()
+                ->withInput($request->except('current_password'))
                 ->withErrors($e->getMessage());
         }
 
@@ -98,7 +113,7 @@ class ProfileController extends Controller
             Log::error($e);
             return redirect()
                 ->back()
-                ->withInput()
+                ->withInput($request->except('current_password'))
                 ->withErrors($this->convertErrorMessage($e->getMessage()));
         }
 
@@ -118,14 +133,8 @@ class ProfileController extends Controller
     public function updatePassword(UpdatePasswordRequest $request): RedirectResponse
     {
         //Validate that the current password is correct before allowing an update
-        $accountAuthenticationController = new AccountAuthenticationController();
-        try {
-            $accountAuthenticationController->authenticateUser(
-                get_user()->username,
-                $request->input('current_password')
-            );
-        } catch (Exception $e) {
-            return redirect()->back()->withErrors(utrans('errors.currentPasswordInvalid'));
+        if (($error = $this->checkCurrentPassword($request->input('current_password'))) !== null) {
+            return redirect()->back()->withErrors($error);
         }
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('new_password'))) {
@@ -159,6 +168,40 @@ class ProfileController extends Controller
         return redirect()
             ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
             ->with('success', $message);
+    }
+
+    /**
+     * Check the password against the logged in user's Sonar login.
+     *
+     * Returns null when it is correct, otherwise the error to show. Failed checks are counted per login, the same
+     * way failed logins are, and after six of them the password is refused for two minutes without asking Sonar.
+     */
+    private function checkCurrentPassword(?string $password): ?string
+    {
+        $throttleKey = hash('sha256', get_user()->username);
+
+        if ($this->getThrottleValue('current_password', $throttleKey) > 5) {
+            return utrans('errors.tooManyFailedAuthenticationAttempts');
+        }
+
+        if ($password === null || $password === '') {
+            return utrans('errors.currentPasswordInvalid');
+        }
+
+        $accountAuthenticationController = new AccountAuthenticationController();
+        try {
+            $accountAuthenticationController->authenticateUser(get_user()->username, $password);
+        } catch (AuthenticationException $e) {
+            $this->incrementThrottleValue('current_password', $throttleKey);
+
+            return utrans('errors.currentPasswordInvalid');
+        } catch (Exception $e) {
+            return utrans('errors.currentPasswordInvalid');
+        }
+
+        $this->resetThrottleValue('current_password', $throttleKey);
+
+        return null;
     }
 
     /**

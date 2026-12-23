@@ -22,4 +22,5 @@ return [
     'emailUsedFor' => 'Cette adresse de courriel sera utisée pour envoyer des alertes de facturation, des avis de service et pour réinitialiser le mot de passe.',
     'updateDetails' => 'Mettre à jour les détails',
     'passwordConfirm--helper' => 'Retaper le nouveau mot de passe',
+    'currentPasswordForEmail--helper' => 'Requis seulement pour changer votre adresse de courriel.',
 ];

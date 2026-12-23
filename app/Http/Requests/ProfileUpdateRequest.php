@@ -22,6 +22,7 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'name' => 'required|string',
             'email_address' => 'required|email:rfc,filter',
+            'current_password' => 'nullable|string',
         ];
     }
 }
