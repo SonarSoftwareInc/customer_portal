@@ -1,9 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 import { PORTAL_URL, SERVER_ENV, STUB_URL } from './config/env'
+import type { PortalOptions } from './support/fixtures'
 
-export const AUTH_STATE = 'reports/.auth/customer.json'
-
-export default defineConfig({
+export default defineConfig<PortalOptions>({
     testDir: './tests',
     outputDir: './reports/artifacts',
 
@@ -29,7 +28,6 @@ export default defineConfig({
     },
 
     projects: [
-        { name: 'setup', testMatch: /.*\.setup\.ts/ },
         {
             name: 'guest',
             testMatch: /guest\/.*\.spec\.ts/,
@@ -38,8 +36,7 @@ export default defineConfig({
         {
             name: 'customer',
             testMatch: /customer\/.*\.spec\.ts/,
-            dependencies: ['setup'],
-            use: { ...devices['Desktop Chrome'], storageState: AUTH_STATE },
+            use: { ...devices['Desktop Chrome'], loggedIn: true },
         },
     ],
 

@@ -69,6 +69,21 @@ if (! function_exists('authPortalSettings')) {
     }
 
     /**
+     * Change what Sonar says about the contact the fake Sonar API knows.
+     */
+    function authContactInSonar(array $overrides): void
+    {
+        sonar()->respondWith('GET', authContactPath(), array_merge([
+            'id' => SonarApi::CONTACT_ID,
+            'name' => 'Ada Example',
+            'role' => 'Account holder',
+            'email_address' => 'ada@example.com',
+            'username' => SonarApi::USERNAME,
+            'phone_numbers' => [],
+        ], $overrides));
+    }
+
+    /**
      * The error messages the last response flashed to the session.
      *
      * @return list<string>

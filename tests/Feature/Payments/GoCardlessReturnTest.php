@@ -32,7 +32,7 @@ it('rejects a redirect flow the portal did not start', function (array $query) {
         ->assertRedirect(action([App\Http\Controllers\BillingController::class, 'index']));
 
     expect(session('errors')->all())->toBe([__('errors.invalidRedirectFlowID')])
-        ->and(sonar()->requests())->toBe([])
+        ->and(sonar()->requestsBeyondContact())->toBe([])
         ->and(GoCardlessToken::count())->toBe(1);
 })->with([
     'unknown flow id' => [['redirect_flow_id' => 'RE-unknown']],
@@ -42,12 +42,12 @@ it('rejects a redirect flow the portal did not start', function (array $query) {
 it('does not let one customer complete a redirect flow another customer started', function () {
     paymentsGoCardlessToken(accountId: 1001, flowId: 'RE-ada');
 
-    $this->withSession(customerSession(['account_id' => 2002, 'contact_id' => 3003]))
+    $this->withSession(otherCustomerSession(['account_id' => 2002, 'contact_id' => 3003]))
         ->get(PAYMENTS_GOCARDLESS_RETURN.'?redirect_flow_id=RE-ada')
         ->assertRedirect(action([App\Http\Controllers\BillingController::class, 'index']));
 
     expect(session('errors')->all())->toBe([__('errors.invalidRedirectFlowID')])
-        ->and(sonar()->requests())->toBe([])
+        ->and(sonar()->requestsBeyondContact())->toBe([])
         ->and(GoCardlessToken::where('redirect_flow_id', 'RE-ada')->where('account_id', 1001)->exists())->toBeTrue();
 });
 
@@ -59,7 +59,7 @@ it('adds no payment method and reports a failure when the flow cannot be complet
         ->assertRedirect(action([App\Http\Controllers\BillingController::class, 'index']));
 
     expect(session('errors')->all())->toBe([__('errors.invalidRedirectFlowID')])
-        ->and(sonar()->requests())->toBe([]);
+        ->and(sonar()->requestsBeyondContact())->toBe([]);
 });
 
 it('redirects a guest to the login page', function () {

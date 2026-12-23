@@ -53,7 +53,10 @@ $(document).ready(function(){
 
         } else {
             //Grab the card details with our payment method ID
-            let cardDetails = await $.get('/portal/billing/stripe/' + result.setupIntent.payment_method);
+            let cardDetails = await getStripeCardDetails(result.setupIntent.payment_method);
+            if (cardDetails === null) {
+                return;
+            }
 
             //Add hidden fields to form
             $('<input>').attr({
@@ -129,7 +132,10 @@ $(document).ready(function(){
             $('#stripe_errors').text(result.error.message);
 
         } else {
-            let cardDetails = await $.get('/portal/billing/stripe/' + result.setupIntent.payment_method);
+            let cardDetails = await getStripeCardDetails(result.setupIntent.payment_method);
+            if (cardDetails === null) {
+                return;
+            }
 
             //cardDetails
 
@@ -190,6 +196,37 @@ $(document).ready(function(){
     });
 
 });
+
+/**
+ * The details of a card Stripe has confirmed, or null after telling the customer they could not be looked up.
+ * Stripe confirms a card only once per page load, so trying again takes a reload.
+ */
+async function getStripeCardDetails(paymentMethodId)
+{
+    try {
+        const cardDetails = await $.get('/portal/billing/stripe/' + paymentMethodId);
+        // A redirect to a page is a successful answer too, but not a card.
+        if (cardDetails && cardDetails.card) {
+            return cardDetails;
+        }
+    } catch (error) {
+        console.error(error);
+    }
+
+    swal({
+        title: Lang.get("headers.error"),
+        text: Lang.get("errors.unexpectedError"),
+        type: "error",
+        showCancelButton: false
+    },
+    function(isConfirm) {
+        if (isConfirm) {
+            window.location.reload();
+        }
+    });
+
+    return null;
+}
 
 function updateSubdivisions()
 {

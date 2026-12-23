@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\CredentialChange;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\PasswordPolicy;
 use App\SystemSetting;
 use App\Services\ContactService;
+use App\Services\CustomerSession;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -84,10 +86,15 @@ class ProfileController extends Controller
                 ->withErrors($e->getMessage());
         }
 
+        $session = new CustomerSession($request->session());
+        // Before Sonar has the new address: other requests of this browser may see it there before this one is done.
+        $session->expectEmailAddress($contact->getEmailAddress());
+
         $contactController = new ContactController();
         try {
-            $contactController->updateContact($contact);
+            $updated = $contactController->updateContact($contact);
         } catch (Exception $e) {
+            $session->expectEmailAddress(get_user()->email_address ?? null);
             Log::error($e);
             return redirect()
                 ->back()
@@ -96,6 +103,9 @@ class ProfileController extends Controller
         }
 
         $this->clearProfileCache();
+
+        // Sonar may store the address differently from how it was typed.
+        $session->updateEmailAddress($updated->email_address ?? $contact->getEmailAddress());
 
         return redirect()
             ->action([\App\Http\Controllers\ProfileController::class, 'show'])
@@ -127,12 +137,28 @@ class ProfileController extends Controller
         try {
             $contactController->updateContactPassword($contact, $request->input('new_password'));
         } catch (Exception $e) {
+            if (CredentialChange::recordUnlessRefused(get_user()->contact_id, $e)) {
+                Log::error($e);
+                $message = utrans('errors.unexpectedError', [], $request);
+                (new CustomerSession($request->session()))->end();
+
+                return redirect()
+                    ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+                    ->withErrors($message);
+            }
+
             return redirect()->back()->withErrors($e->getMessage());
         }
 
+        CredentialChange::recordOrDefer(get_user()->contact_id);
+
+        // Translated first: ending the session forgets which language the customer chose.
+        $message = utrans('register.passwordReset', [], $request);
+        (new CustomerSession($request->session()))->end();
+
         return redirect()
-            ->action([\App\Http\Controllers\ProfileController::class, 'show'])
-            ->with('success', utrans('profile.passwordUpdated'));
+            ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+            ->with('success', $message);
     }
 
     /**

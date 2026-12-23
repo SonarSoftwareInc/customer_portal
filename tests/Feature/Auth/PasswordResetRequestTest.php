@@ -82,6 +82,15 @@ describe('requesting a password reset', function () {
         expect(authSentEmails()[0]->getTo()[0]->getAddress())->toBe('on-file@example.com');
     });
 
+    it('sends a contact whose email address has changed a link that works with the new one', function () {
+        sonar()->respondWith('POST', '/customer_portal/email_lookup', authEmailLookupResult(['email_address' => 'old@example.com']));
+        authRequestPasswordReset($this, 'old@example.com');
+        sonar()->respondWith('POST', '/customer_portal/email_lookup', authEmailLookupResult(['email_address' => 'new@example.com']));
+        authRequestPasswordReset($this, 'new@example.com');
+
+        expect(PasswordReset::sole()->email)->toBe('new@example.com');
+    });
+
     it('replaces the token of a contact that asks again, making the first link useless', function () {
         sonar()->respondWith('POST', '/customer_portal/email_lookup', authEmailLookupResult());
 

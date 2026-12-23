@@ -6,6 +6,7 @@ import {
     type BrowserContext,
 } from '@playwright/test'
 import { PORTAL_URL, STUB_URL } from '../config/env'
+import { logInCustomer } from './customer'
 import { isKnownProblem } from './known-problems'
 import { PortalSettings, type SettingValues } from './settings'
 
@@ -74,6 +75,12 @@ export interface BrowserProblems {
     unexpected(): string[]
 }
 
+/** Options a project in playwright.config.ts sets. */
+export interface PortalOptions {
+    /** Start every test logged in as the customer. */
+    loggedIn: boolean
+}
+
 interface TestFixtures {
     sonar: SonarStub
     settings: TestSettings
@@ -107,7 +114,13 @@ const emptyResponses: Record<string, { contentType: string; body: string }> = {
     stylesheet: { contentType: 'text/css', body: '' },
 }
 
-export const test = base.extend<TestFixtures, WorkerFixtures>({
+export const test = base.extend<TestFixtures & PortalOptions, WorkerFixtures>({
+    loggedIn: [false, { option: true }],
+
+    storageState: async ({ loggedIn, storageState }, use) => {
+        await use(loggedIn ? await logInCustomer() : storageState)
+    },
+
     sonar: [
         async ({ request }, use) => {
             const sonar = new SonarStub(request)

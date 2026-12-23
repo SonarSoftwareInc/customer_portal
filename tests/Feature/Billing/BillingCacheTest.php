@@ -35,6 +35,7 @@ function billingServeSecondAccount(): array
             'name' => 'Grace Other',
             'role' => 'Account holder',
             'email_address' => 'grace@example.com',
+            'username' => 'grace.other',
             'phone_numbers' => ['mobile' => ['number' => '5555550101', 'extension' => null]],
         ])
         ->respondWith('GET', billingAccountPath('/billing_details', $accountId), billingDetailsPayload(['balance_due' => 777.77, 'total_balance' => 777.77, 'next_recurring_charge_amount' => 88.00]))

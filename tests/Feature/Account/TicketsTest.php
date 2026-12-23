@@ -127,7 +127,7 @@ describe('the ticket list', function () {
 
         $this->withSession(customerSession())->get('/portal/tickets')->assertSee('Router keeps rebooting');
 
-        $this->withSession(customerSession(['account_id' => 1002]))
+        $this->withSession(otherCustomerSession(['account_id' => 1002]))
             ->get('/portal/tickets')
             ->assertOk()
             ->assertSee('Somebody else\'s problem')
@@ -304,7 +304,7 @@ describe('creating a ticket', function () {
     });
 
     it('sends a customer without an email address to their profile first', function () {
-        $this->withSession(customerSession(['email_address' => null]))
+        $this->withSession(otherCustomerSession(['email_address' => null]))
             ->get('/portal/tickets/create')
             ->assertRedirect('/portal/profile');
 
@@ -405,7 +405,7 @@ describe('creating a ticket', function () {
             ->assertSessionHasErrors($field)
             ->assertSessionMissing('success');
 
-        expect(sonar()->requests())->toBeEmpty();
+        expect(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'no subject' => [['description' => 'Since this morning.'], 'subject'],
         'a blank subject' => [['subject' => '   ', 'description' => 'Since this morning.'], 'subject'],
@@ -433,13 +433,13 @@ describe('creating a ticket', function () {
     ]);
 
     it('does not create a ticket for a customer whose email address is unusable', function (?string $email) {
-        $this->withSession(customerSession(['email_address' => $email]))
+        $this->withSession(otherCustomerSession(['email_address' => $email]))
             ->from('/portal/tickets/create')
             ->post('/portal/tickets', ['subject' => 'No signal', 'description' => 'Since this morning.'])
             ->assertRedirect('/portal/tickets/create');
 
         expect(session('errors')->all())->toBe(['Failed to create ticket. Please try again later.'])
-            ->and(sonar()->requests())->toBeEmpty();
+            ->and(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'none' => [null],
         'malformed' => ['not-an-email'],
@@ -523,7 +523,7 @@ describe('replying to a ticket', function () {
             ->assertSessionHasErrors('reply')
             ->assertSessionMissing('success');
 
-        expect(sonar()->requests())->toBeEmpty();
+        expect(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'no reply' => [[]],
         'a blank reply' => [['reply' => '   ']],
@@ -543,7 +543,7 @@ describe('replying to a ticket', function () {
     });
 
     it('does not post a reply for a customer whose email address is unusable', function () {
-        $this->withSession(customerSession(['email_address' => null]))
+        $this->withSession(otherCustomerSession(['email_address' => null]))
             ->from('/portal/tickets/5003')
             ->post('/portal/tickets/5003/reply', ['reply' => 'It happened again.'])
             ->assertRedirect('/portal/tickets/5003');
@@ -566,7 +566,7 @@ describe('when ticketing is switched off', function () {
             ->assertRedirect('/portal/billing');
 
         expect(session('errors')->all())->toBe(['That section is disabled.'])
-            ->and(sonar()->requests())->toBeEmpty();
+            ->and(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'the list' => ['GET', '/portal/tickets'],
         'the form' => ['GET', '/portal/tickets/create'],

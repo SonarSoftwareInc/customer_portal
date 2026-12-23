@@ -171,7 +171,7 @@ describe('the usage page', function () {
 
         $this->withSession(customerSession())->get('/portal/data_usage')->assertSee('57.5GB');
 
-        $this->withSession(customerSession(['account_id' => 1002]))
+        $this->withSession(otherCustomerSession(['account_id' => 1002]))
             ->get('/portal/data_usage')
             ->assertOk()
             ->assertSee('11GB')
@@ -235,7 +235,7 @@ describe('buying a top off', function () {
             ->assertSessionHasErrors('quantity')
             ->assertSessionMissing('success');
 
-        expect(sonar()->requests())->toBeEmpty();
+        expect(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'zero' => [0],
         'negative' => [-1],
@@ -331,7 +331,7 @@ describe('when data usage is switched off', function () {
             ->assertRedirect('/portal/billing');
 
         expect(session('errors')->all())->toBe(['That section is disabled.'])
-            ->and(sonar()->requests())->toBeEmpty();
+            ->and(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'the usage page' => ['GET', '/portal/data_usage'],
         'the top off form' => ['GET', '/portal/data_usage/top_off'],

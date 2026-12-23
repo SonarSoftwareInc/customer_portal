@@ -74,6 +74,14 @@ class SonarApi
         return $this;
     }
 
+    /** Let an endpoint receive requests while the portal gets a proxy's page instead of Sonar's answer. */
+    public function loseAnswersFrom(string $method, string $path, int $status = 504): self
+    {
+        $this->http->post('/__stub/override', ['json' => ['method' => $method, 'path' => $path, 'status' => $status, 'lost' => true]]);
+
+        return $this;
+    }
+
     /**
      * Every request the portal has sent to Sonar in this test, oldest first.
      *
@@ -94,6 +102,20 @@ class SonarApi
         return array_values(array_filter(
             $this->requests(),
             fn (array $request) => $request['method'] === strtoupper($method) && $request['path'] === $path
+        ));
+    }
+
+    /**
+     * requests() without the contact lookups, which every page of a logged in customer starts with to check that
+     * their session is still good.
+     *
+     * @return list<array{method: string, path: string, query: array<string, string>, body: mixed}>
+     */
+    public function requestsBeyondContact(): array
+    {
+        return array_values(array_filter(
+            $this->requests(),
+            fn (array $request) => $request['method'] !== 'GET' || ! preg_match('#^/accounts/\d+/contacts/\d+$#', $request['path'])
         ));
     }
 

@@ -36,8 +36,6 @@ describe('showing the profile', function () {
             ->assertSee('value="Ada Example"', false)
             ->assertSee('value="ada@example.com"', false)
             ->assertSee('value="5555550100"', false);
-
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
     });
 
     it('puts each phone number in its own field', function () {
@@ -46,6 +44,7 @@ describe('showing the profile', function () {
             'name' => 'Ada Example',
             'role' => 'Account holder',
             'email_address' => 'ada@example.com',
+            'username' => SonarApi::USERNAME,
             'phone_numbers' => [
                 'home' => ['number' => '5555550111', 'extension' => null],
                 'work' => ['number' => '5555550122', 'extension' => '9'],
@@ -68,10 +67,11 @@ describe('showing the profile', function () {
             'name' => 'Ada Example',
             'role' => null,
             'email_address' => null,
+            'username' => SonarApi::USERNAME,
             'phone_numbers' => [],
         ]);
 
-        $html = $this->withSession(customerSession())->get('/portal/profile')->assertOk()->getContent();
+        $html = $this->withSession(customerSession(['email_address' => null]))->get('/portal/profile')->assertOk()->getContent();
 
         expect(preg_match_all('/<input[^>]*name="(home_phone|mobile_phone|work_phone|fax)"[^>]* value[ >]/', $html))->toBe(4);
     });
@@ -82,6 +82,7 @@ describe('showing the profile', function () {
             'name' => '"><script>alert(1)</script>',
             'role' => null,
             'email_address' => 'ada@example.com',
+            'username' => SonarApi::USERNAME,
             'phone_numbers' => [],
         ]);
 
@@ -124,12 +125,18 @@ describe('showing the profile', function () {
     });
 });
 
+/** How often the profile itself was fetched, beyond the lookup that checks the session on each of the given requests. */
+function accountProfileFetches(int $requests): int
+{
+    return count(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH)) - $requests;
+}
+
 describe('the contact cache', function () {
     it('asks Sonar for the contact once and then serves it from the cache', function () {
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
 
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
+        expect(accountProfileFetches(2))->toBe(1);
     });
 
     it('asks Sonar again once the cached contact is ten minutes old', function () {
@@ -137,11 +144,11 @@ describe('the contact cache', function () {
 
         $this->travel(9)->minutes();
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
+        expect(accountProfileFetches(2))->toBe(1);
 
         $this->travel(2)->minutes();
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(2);
+        expect(accountProfileFetches(3))->toBe(2);
     });
 
     it('keeps a separate cache entry for each contact', function () {
@@ -151,12 +158,13 @@ describe('the contact cache', function () {
             'name' => 'Grace Example',
             'role' => null,
             'email_address' => 'grace@example.com',
+            'username' => 'grace.example',
             'phone_numbers' => [],
         ]);
 
         $this->withSession(customerSession())->get('/portal/profile')->assertSee('value="Ada Example"', false);
 
-        $this->withSession(customerSession(['contact_id' => 2002]))
+        $this->withSession(customerSession(['contact_id' => 2002, 'username' => 'grace.example', 'email_address' => 'grace@example.com']))
             ->get('/portal/profile')
             ->assertOk()
             ->assertSee('value="Grace Example"', false)
@@ -168,7 +176,7 @@ describe('the contact cache', function () {
         $this->withSession(customerSession())->patch('/portal/profile', accountProfileForm())->assertRedirect();
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
 
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(2);
+        expect(accountProfileFetches(3))->toBe(2);
     });
 
     it('keeps the cached contact when the update is rejected by Sonar', function () {
@@ -178,7 +186,7 @@ describe('the contact cache', function () {
         $this->withSession(customerSession())->patch('/portal/profile', accountProfileForm())->assertRedirect();
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
 
-        expect(sonar()->requestsTo('GET', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
+        expect(accountProfileFetches(3))->toBe(1);
     });
 });
 

@@ -12,6 +12,7 @@ require_once __DIR__.'/Helpers.php';
 
 beforeEach(function () {
     authPortalSettings();
+    authContactInSonar(['username' => null]);
 });
 
 function authCreationToken(array $attributes = []): CreationToken
@@ -117,6 +118,7 @@ describe('creating the account', function () {
     });
 
     it('updates the contact the token belongs to', function () {
+        sonar()->respondWith('GET', '/accounts/1002/contacts/2002', ['id' => 2002, 'username' => null, 'email_address' => 'ada@example.com']);
         sonar()->respondWith('PATCH', '/accounts/1002/contacts/2002', ['id' => 2002]);
         $token = authCreationToken(['account_id' => 1002, 'contact_id' => 2002]);
 
@@ -227,6 +229,34 @@ describe('when the account cannot be created', function () {
         $token = authCreationToken();
 
         authCreateAccount($this, $token->token)->assertRedirect('/');
+    });
+
+    it('rejects a link sent before the contact changed in Sonar', function (array $contact) {
+        authContactInSonar($contact);
+        $token = authCreationToken();
+
+        authCreateAccount($this, $token->token)->assertRedirect('/register');
+
+        expect(authFlashedErrors())->toBe([trans('errors.invalidToken')])
+            ->and(authContactUpdateCount())->toBe(0)
+            ->and(CreationToken::count())->toBe(0);
+    })->with([
+        'it has a login now' => [['username' => 'ada.from.the.office']],
+        'it has another email address' => [['username' => null, 'email_address' => 'ada.new@example.com']],
+        'it has no email address' => [['username' => null, 'email_address' => null]],
+    ]);
+
+    it('says the account could not be found when Sonar does not return the contact, and keeps the token', function () {
+        sonar()->failWith('GET', authContactPath(), 404, 'Contact not found.');
+        $token = authCreationToken();
+
+        authCreateAccount($this, $token->token)
+            ->assertRedirect("/create/{$token->token}")
+            ->assertSessionHasInput('username', 'ada.lovelace');
+
+        expect(authFlashedErrors())->toBe([trans('errors.couldNotFindAccount')])
+            ->and(authContactUpdateCount())->toBe(0)
+            ->and(CreationToken::count())->toBe(1);
     });
 
     it('shows the reason Sonar gives for refusing, and keeps the token', function () {

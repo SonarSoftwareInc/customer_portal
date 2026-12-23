@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\CreationToken;
+use App\CredentialChange;
 use App\Http\Requests\AccountCreationRequest;
 use App\Http\Requests\AuthenticationRequest;
 use App\Http\Requests\LookupEmailRequest;
@@ -10,6 +11,8 @@ use App\Http\Requests\PasswordUpdateRequest;
 use App\Http\Requests\SendPasswordResetRequest;
 use App\PasswordPolicy;
 use App\PasswordReset;
+use App\Services\ContactService;
+use App\Services\CustomerSession;
 use App\Services\LanguageService;
 use App\SystemSetting;
 use App\Traits\Throttles;
@@ -60,15 +63,14 @@ class AuthenticationController extends Controller
         if ($this->getThrottleValue('login', $this->generateLoginThrottleHash($request)) > 10) {
             return redirect()->back()->withErrors(utrans('errors.tooManyFailedAuthenticationAttempts', [], $request));
         }
+        $lastChange = CredentialChange::latestId();
         $accountAuthenticationController = new AccountAuthenticationController();
         try {
             $result = $accountAuthenticationController->authenticateUser(
                 $request->input('username'),
                 $request->input('password')
             );
-            $request->session()->regenerate();
-            $request->session()->put('authenticated', true);
-            $request->session()->put('user', $result);
+            (new CustomerSession($request->session()))->start($result, $lastChange);
         } catch (AuthenticationException $e) {
             $this->incrementThrottleValue('login', $this->generateLoginThrottleHash($request));
             $request->session()->forget('authenticated');
@@ -128,6 +130,7 @@ class AuthenticationController extends Controller
             ]);
         } else {
             $creationToken->token = Str::random(32);
+            $creationToken->email = strtolower($result->email_address);
         }
 
         $creationToken->save();
@@ -210,7 +213,7 @@ class AuthenticationController extends Controller
                 ->withErrors(utrans('errors.invalidToken', [], $request));
         }
 
-        if (strtolower(trim($creationToken->email)) != strtolower(trim($request->input('email')))) {
+        if (! $this->isSameEmail($creationToken->email, $request->input('email'))) {
             $this->incrementThrottleValue('create_account', $throttleKey);
 
             return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request))->withInput($request->except(['password', 'password_confirmation']));
@@ -218,6 +221,23 @@ class AuthenticationController extends Controller
 
         if (!$this->passwordPolicy->isPasswordValid($request->input('password'))) {
             return redirect()->back()->withErrors(utrans("errors.passwordIsTooWeak"))->withInput($request->except(['password', 'password_confirmation']));
+        }
+
+        try {
+            $contact = (new ContactService())->fetch($creationToken->account_id, $creationToken->contact_id);
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+
+            return redirect()->back()->withErrors(utrans('errors.couldNotFindAccount', [], $request))->withInput($request->except(['password', 'password_confirmation']));
+        }
+
+        // The link is for a contact without a login, at the address it was sent to. Sonar staff can change either.
+        if (($contact->username ?? null) !== null || ! $this->isSameEmail($contact->email_address ?? null, $creationToken->email)) {
+            $creationToken->delete();
+
+            return redirect()
+                ->action([\App\Http\Controllers\AuthenticationController::class, 'showRegistrationForm'])
+                ->withErrors(utrans('errors.invalidToken', [], $request));
         }
 
         $accountAuthenticationController = new AccountAuthenticationController();
@@ -229,10 +249,14 @@ class AuthenticationController extends Controller
                 $request->input('password')
             );
         } catch (Exception $e) {
+            CredentialChange::recordUnlessRefused($creationToken->contact_id, $e);
+
             return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['password', 'password_confirmation']));
         }
 
-        $creationToken->delete();
+        CredentialChange::recordOrDefer($creationToken->contact_id);
+        // A link that is left behind is refused, because the contact has a login now.
+        rescue(fn () => $creationToken->delete());
 
         $this->resetThrottleValue('create_account', $throttleKey);
 
@@ -281,6 +305,7 @@ class AuthenticationController extends Controller
             ]);
         } else {
             $passwordReset->token = Str::random(32);
+            $passwordReset->email = $result->email_address;
         }
 
         $passwordReset->save();
@@ -351,6 +376,10 @@ class AuthenticationController extends Controller
         $passwordReset = PasswordReset::where('token', '=', trim($token))
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
+        // The link may be one that a change should have withdrawn, but could not at the time.
+        if ($passwordReset !== null && CredentialChange::recordDeferred($passwordReset->contact_id)) {
+            $passwordReset = null;
+        }
         if ($passwordReset === null) {
             $this->incrementThrottleValue('password_update', $throttleKey);
 
@@ -359,7 +388,7 @@ class AuthenticationController extends Controller
                 ->withErrors(utrans('errors.invalidToken', [], $request));
         }
 
-        if (strtolower(trim($passwordReset->email)) != strtolower(trim($request->input('email')))) {
+        if (! $this->isSameEmail($passwordReset->email, $request->input('email'))) {
             $this->incrementThrottleValue('password_update', $throttleKey);
 
             return redirect()->back()->withErrors(utrans('errors.invalidEmailAddress', [], $request));
@@ -375,14 +404,30 @@ class AuthenticationController extends Controller
         } catch (Exception $e) {
             return redirect()->back()->withErrors(utrans('errors.couldNotFindAccount', [], $request));
         }
+
+        if (! $this->isSameEmail($contact->getEmailAddress(), $passwordReset->email)) {
+            $passwordReset->delete();
+
+            return redirect()
+                ->action([\App\Http\Controllers\AuthenticationController::class, 'showResetPasswordForm'])
+                ->withErrors(utrans('errors.invalidToken', [], $request));
+        }
+
         try {
             $contactController->updateContactPassword($contact, $request->input('password'));
         } catch (Exception $e) {
             Log::error($e);
+
+            if (CredentialChange::recordUnlessRefused($passwordReset->contact_id, $e)) {
+                return redirect()
+                    ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+                    ->withErrors(utrans('errors.unexpectedError', [], $request));
+            }
+
             return redirect()->back()->withErrors(utrans('errors.failedToResetPassword', [], $request));
         }
 
-        $passwordReset->delete();
+        CredentialChange::recordOrDefer($passwordReset->contact_id);
 
         $this->resetThrottleValue('password_update', $throttleKey);
 
@@ -400,6 +445,11 @@ class AuthenticationController extends Controller
         $request->session()->forget('user');
 
         return redirect()->action([\App\Http\Controllers\AuthenticationController::class, 'index']);
+    }
+
+    private function isSameEmail(?string $first, ?string $second): bool
+    {
+        return strtolower(trim((string) $first)) === strtolower(trim((string) $second));
     }
 
     /*

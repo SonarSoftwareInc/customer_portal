@@ -2,7 +2,7 @@ import { BillingPage } from '../../pages/BillingPage'
 import { LoginPage } from '../../pages/LoginPage'
 import { Navigation } from '../../pages/Navigation'
 import { SettingsPage } from '../../pages/SettingsPage'
-import { AUTH_STATE } from '../../playwright.config'
+import { logInCustomer } from '../../support/customer'
 import { blockInternet, expect, test } from '../../support/fixtures'
 import { BASELINE_SETTINGS, settingsKey } from '../../support/settings'
 
@@ -94,7 +94,7 @@ test.describe('settings', () => {
         await guest.close()
 
         // ...and a customer finds tickets in the sidebar.
-        const customer = await browser.newContext({ storageState: AUTH_STATE })
+        const customer = await browser.newContext({ storageState: await logInCustomer() })
         await blockInternet(customer)
         const customerPage = await customer.newPage()
         await new BillingPage(customerPage).goto()

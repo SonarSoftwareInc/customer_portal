@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Exceptions;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use Tests\Support\SonarApi;
 
@@ -31,24 +32,56 @@ it('tells a customer the login failed', function () {
     expect(session('errors')->all())->toBe([__('errors.loginFailed')]);
 });
 
-it('tells a customer an invoice could not be downloaded', function () {
+it('shows a logged in customer the login page with an error', function (string $page) {
+    Exceptions::fake();
+
     $this->withSession(customerSession())
-        ->from('/portal/billing')
-        ->get('/portal/billing/invoices/3001')
-        ->assertRedirect('/portal/billing');
+        ->followingRedirects()
+        ->get($page)
+        ->assertOk()
+        ->assertSee('name="password"', false)
+        ->assertSee(__('errors.unexpectedError'));
 
-    expect(session('errors')->all())->toBe([__('errors.failedToDownloadInvoice')]);
+    Exceptions::assertReported(fn (ApiException $e) => $e->getMessage() === 'The Sonar API could not be reached.');
+})->with(['/portal/billing', '/portal/billing/invoices/3001']);
+
+it('answers a script with an error status instead of the login page', function (string $path) {
+    $this->withSession(customerSession())
+        ->get($path, ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])
+        ->assertStatus(503)
+        ->assertExactJson(['error' => __('errors.unexpectedError')])
+        ->assertSessionHas('authenticated', true);
+})->with(['/portal/billing/stripe/pm_456', '/portal/billing/subdivisions/US']);
+
+it('gives up on a Sonar that accepts the connection but does not answer', function () {
+    config(['services.sonar.timeout' => 1]);
+    $silent = stream_socket_server('tcp://127.0.0.1:0');
+    putenv('SONAR_URL=http://'.stream_socket_get_name($silent, false));
+    $started = microtime(true);
+
+    $this->withSession(customerSession())->get('/portal/profile')->assertRedirect('/');
+
+    expect(session('errors')->all())->toBe([__('errors.unexpectedError')])
+        ->and(microtime(true) - $started)->toBeLessThan(5);
+    fclose($silent);
 });
 
-it('reports the failure as the exception the portal handles', function () {
-    $this->withoutExceptionHandling();
+it('lets the customer carry on without logging in again once Sonar is back', function () {
+    $this->withSession(customerSession())->get('/portal/billing')->assertRedirect('/');
 
-    expect(fn () => $this->withSession(customerSession())->get('/portal/billing'))
-        ->toThrow(ApiException::class, 'The Sonar API could not be reached.');
-});
-
-it('reaches Sonar again once it is back', function () {
     putenv('SONAR_URL='.$this->sonarUrl);
 
-    $this->withSession(customerSession())->get('/portal/billing')->assertOk();
+    $this->get('/portal/billing')->assertOk();
+});
+
+it('tells the customer their request failed when Sonar is back before the login page opens', function () {
+    Exceptions::fake();
+    $this->withSession(customerSession())
+        ->patch('/portal/profile', ['name' => 'Ada Lovelace', 'email_address' => 'ada@example.com'])
+        ->assertRedirect('/');
+
+    putenv('SONAR_URL='.$this->sonarUrl);
+
+    $this->get('/')->assertRedirect('/portal/billing');
+    $this->get('/portal/billing')->assertOk()->assertSee(__('errors.unexpectedError'));
 });

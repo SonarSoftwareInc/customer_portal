@@ -11,7 +11,8 @@
  *   GET  /__stub/requests   every API request received since the last reset
  *   POST /__stub/override   { method, path, status?, body? } - answer that
  *                           endpoint with this response until the next reset;
- *                           a status of 400 or more makes it an API error
+ *                           a status of 400 or more makes it an API error,
+ *                           or with `lost` set, a proxy's HTML page
  *   POST /__stub/reset      forget recorded requests and overrides
  *
  * A request for an endpoint that is not listed in `routes` gets a 404 and is
@@ -159,6 +160,7 @@ function handleControl(method, path, body, response) {
             path: body?.path,
             status: body?.status ?? 200,
             body: body?.body,
+            lost: body?.lost === true,
         }
         overrides = overrides.filter((entry) => !sameEndpoint(entry, override.method, override.path))
         overrides.push(override)
@@ -178,6 +180,10 @@ function handleApi(method, path, url, body, request, response) {
 
     const override = overrides.find((entry) => sameEndpoint(entry, method, path))
     if (override) {
+        if (override.lost) {
+            response.writeHead(override.status, { 'Content-Type': 'text/html' })
+            return response.end('<html><body>Not from Sonar</body></html>')
+        }
         if (override.status >= 400) {
             return sendError(response, override.status, override.body ?? 'Error forced by a test.')
         }
