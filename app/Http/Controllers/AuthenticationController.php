@@ -130,6 +130,7 @@ class AuthenticationController extends Controller
             ]);
         } else {
             $creationToken->token = Str::random(32);
+            $creationToken->email = strtolower($result->email_address);
         }
 
         $creationToken->save();
@@ -251,8 +252,9 @@ class AuthenticationController extends Controller
             return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['password', 'password_confirmation']));
         }
 
-        CredentialChange::record($creationToken->contact_id);
-        $creationToken->delete();
+        CredentialChange::recordOrDefer($creationToken->contact_id);
+        // A link that is left behind is refused, because the contact has a login now.
+        rescue(fn () => $creationToken->delete());
 
         $this->resetThrottleValue('create_account', $throttleKey);
 
@@ -301,6 +303,7 @@ class AuthenticationController extends Controller
             ]);
         } else {
             $passwordReset->token = Str::random(32);
+            $passwordReset->email = $result->email_address;
         }
 
         $passwordReset->save();
@@ -371,6 +374,10 @@ class AuthenticationController extends Controller
         $passwordReset = PasswordReset::where('token', '=', trim($token))
             ->where('updated_at', '>=', Carbon::now('UTC')->subHours(24)->toDateTimeString())
             ->first();
+        // The link may be one that a change should have withdrawn, but could not at the time.
+        if ($passwordReset !== null && CredentialChange::recordDeferred($passwordReset->contact_id)) {
+            $passwordReset = null;
+        }
         if ($passwordReset === null) {
             $this->incrementThrottleValue('password_update', $throttleKey);
 
@@ -411,7 +418,7 @@ class AuthenticationController extends Controller
             return redirect()->back()->withErrors(utrans('errors.failedToResetPassword', [], $request));
         }
 
-        CredentialChange::record($passwordReset->contact_id);
+        CredentialChange::recordOrDefer($passwordReset->contact_id);
 
         $this->resetThrottleValue('password_update', $throttleKey);
 

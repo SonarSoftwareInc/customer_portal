@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\CredentialChange;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\Cache;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 
 /**
@@ -55,13 +56,44 @@ class CustomerSession
 
         $contact = (new ContactService())->fetch($user->account_id, $user->contact_id);
 
-        return ($contact->username ?? null) !== null
-            && $contact->username === ($user->username ?? null)
-            && ($contact->email_address ?? null) === ($user->email_address ?? null);
+        if (($contact->username ?? null) === null || $contact->username !== ($user->username ?? null)) {
+            return false;
+        }
+
+        $emailAddress = $contact->email_address ?? null;
+
+        if ($emailAddress === ($user->email_address ?? null)) {
+            return true;
+        }
+
+        if ($emailAddress === null || $this->normalize($emailAddress) !== Cache::get($this->expectedEmailKey())) {
+            return false;
+        }
+
+        $this->updateEmailAddress($emailAddress);
+
+        return true;
+    }
+
+    /**
+     * Announce that this browser is changing the contact's email address.
+     *
+     * Kept outside the session, because requests of one browser can overlap: one that started before the change does
+     * not see what the session says now, and overwrites it when it finishes later.
+     */
+    public function expectEmailAddress(?string $emailAddress): void
+    {
+        Cache::put(
+            $this->expectedEmailKey(),
+            $this->normalize((string) $emailAddress),
+            now()->addMinutes((int) config('session.lifetime'))
+        );
     }
 
     public function updateEmailAddress(?string $emailAddress): void
     {
+        $this->expectEmailAddress($emailAddress);
+
         $user = clone $this->session->get('user');
         $user->email_address = $emailAddress;
         $this->session->put('user', $user);
@@ -70,5 +102,16 @@ class CustomerSession
     public function end(): void
     {
         $this->session->invalidate();
+    }
+
+    private function expectedEmailKey(): string
+    {
+        return 'customer_session_email.'.hash('sha256', $this->session->getId());
+    }
+
+    /** Sonar may store an address differently from how it was typed. */
+    private function normalize(string $emailAddress): string
+    {
+        return strtolower(trim($emailAddress));
     }
 }

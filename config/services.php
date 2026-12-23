@@ -31,4 +31,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'sonar' => [
+        // Seconds to wait for the check that a customer's login is still good, which precedes every page.
+        'timeout' => 10,
+    ],
+
 ];

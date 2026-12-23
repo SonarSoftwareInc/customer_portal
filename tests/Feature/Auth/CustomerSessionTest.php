@@ -1,7 +1,9 @@
 <?php
 
 use App\CreationToken;
+use App\CredentialChange;
 use App\PasswordReset;
+use Illuminate\Support\Facades\Exceptions;
 use Tests\Support\SonarApi;
 
 require_once __DIR__.'/Helpers.php';
@@ -200,4 +202,127 @@ it('keeps the settings page unlocked when a guest opens a customer page', functi
     $this->withSession(settingsSession())->get('/portal/billing')->assertRedirect('/');
 
     $this->get('/settings')->assertOk()->assertSee('name="isp_name"', false);
+});
+
+describe('a change that cannot be recorded', function () {
+    beforeEach(function () {
+        Exceptions::fake();
+        CredentialChange::creating(fn () => throw new RuntimeException('The database is unavailable.'));
+    });
+
+    it('still confirms a new password and logs out every browser once the database is back', function () {
+        $this->withSession(customerSession());
+        authChangePasswordOnProfile($this)
+            ->assertRedirect('/')
+            ->assertSessionHas('success')
+            ->assertSessionMissing(['authenticated', 'user']);
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'The database is unavailable.');
+
+        CredentialChange::flushEventListeners();
+        sonar()->reset();
+
+        $this->withSession(customerSession());
+        authExpectLoggedOut($this);
+        expect(CredentialChange::count())->toBe(1);
+    });
+
+    it('withdraws the emailed reset link once the database is back', function () {
+        $reset = authEmailedReset();
+        $form = ['email' => 'ada@example.com', 'password' => AUTH_NEW_PASSWORD, 'password_confirmation' => AUTH_NEW_PASSWORD];
+
+        $this->post("/reset/{$reset->token}", $form)->assertRedirect('/')->assertSessionHas('success');
+        CredentialChange::flushEventListeners();
+        sonar()->reset();
+
+        $this->post("/reset/{$reset->token}", $form)->assertRedirect('/reset');
+        expect(PasswordReset::count())->toBe(0)
+            ->and(sonar()->requestsTo('PATCH', authContactPath()))->toBe([]);
+    });
+
+    it('still creates the login', function () {
+        authContactInSonar(['username' => null]);
+        $token = CreationToken::create([
+            'token' => 'creation-token-0123456789abcdefgh',
+            'email' => 'ada@example.com',
+            'account_id' => SonarApi::ACCOUNT_ID,
+            'contact_id' => SonarApi::CONTACT_ID,
+        ]);
+
+        $this->post("/create/{$token->token}", [
+            'email' => 'ada@example.com',
+            'username' => SonarApi::USERNAME,
+            'password' => AUTH_NEW_PASSWORD,
+            'password_confirmation' => AUTH_NEW_PASSWORD,
+        ])->assertRedirect('/')->assertSessionHas('success');
+    });
+});
+
+describe('requests that overlap a change of the email address', function () {
+    beforeEach(function () {
+        // One browser: every request has the same session ID.
+        $this->withSession(customerSession())->get('/portal/profile')->assertOk();
+        $this->withCookie(session()->getName(), session()->getId());
+    });
+
+    it('keeps the browser that made the change logged in when a slower request restores its old session', function () {
+        $saved = ['id' => SonarApi::CONTACT_ID, 'username' => SonarApi::USERNAME, 'email_address' => 'ada.new@example.com'];
+        sonar()->respondWith('PATCH', authContactPath(), $saved);
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'Ada.New@example.com'])
+            ->assertSessionHas('success');
+        authContactInSonar(['email_address' => 'ada.new@example.com']);
+
+        // The slower request saves the whole session as it was when that request started.
+        session()->put(customerSession());
+        session()->save();
+
+        $this->get('/portal/profile')->assertOk();
+        expect(session('user')->email_address)->toBe('ada.new@example.com');
+    });
+
+    it('accepts the new address from the moment Sonar may have it, before the change has finished', function () {
+        (new App\Services\CustomerSession(session()->driver()))->expectEmailAddress('Ada.New@example.com');
+        authContactInSonar(['email_address' => 'ada.new@example.com']);
+
+        $this->get('/portal/profile')->assertOk();
+    });
+
+    it('still logs that browser out when Sonar staff change the address again', function () {
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com']);
+        authContactInSonar(['email_address' => 'someone.else@example.com']);
+
+        $this->get('/portal/profile')->assertRedirect('/');
+    });
+
+    it('does not expect an address that Sonar refused', function () {
+        sonar()->failWith('PATCH', authContactPath(), 422, 'That address is not acceptable.');
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com'])
+            ->assertSessionMissing('success');
+        authContactInSonar(['email_address' => 'ada.new@example.com']);
+
+        $this->get('/portal/profile')->assertRedirect('/');
+    });
+});
+
+it('logs out another browser when the customer changes their email address', function () {
+    $this->withSession(customerSession())->get('/portal/profile')->assertOk();
+    $this->withCookie(session()->getName(), session()->getId());
+    $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com'])
+        ->assertSessionHas('success');
+    authContactInSonar(['email_address' => 'ada.new@example.com']);
+
+    session()->setId(Illuminate\Support\Str::random(40));
+    $this->withCookie(session()->getName(), session()->getId());
+    $this->withSession(customerSession())->get('/portal/profile')->assertRedirect('/');
+});
+
+describe('a request made by a script', function () {
+    it('is refused with an error status once the login has changed', function () {
+        authContactInSonar(['username' => null]);
+
+        $this->withSession(customerSession())
+            ->get('/portal/billing/subdivisions/US', ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])
+            ->assertStatus(401)
+            ->assertExactJson(['error' => trans('errors.notAuthenticated')])
+            ->assertSessionMissing(['authenticated', 'user']);
+    });
 });

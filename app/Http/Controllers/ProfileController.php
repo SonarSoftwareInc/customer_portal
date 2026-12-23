@@ -86,10 +86,15 @@ class ProfileController extends Controller
                 ->withErrors($e->getMessage());
         }
 
+        $session = new CustomerSession($request->session());
+        // Before Sonar has the new address: other requests of this browser may see it there before this one is done.
+        $session->expectEmailAddress($contact->getEmailAddress());
+
         $contactController = new ContactController();
         try {
             $updated = $contactController->updateContact($contact);
         } catch (Exception $e) {
+            $session->expectEmailAddress(get_user()->email_address ?? null);
             Log::error($e);
             return redirect()
                 ->back()
@@ -100,8 +105,7 @@ class ProfileController extends Controller
         $this->clearProfileCache();
 
         // Sonar may store the address differently from how it was typed.
-        (new CustomerSession($request->session()))
-            ->updateEmailAddress($updated->email_address ?? $contact->getEmailAddress());
+        $session->updateEmailAddress($updated->email_address ?? $contact->getEmailAddress());
 
         return redirect()
             ->action([\App\Http\Controllers\ProfileController::class, 'show'])
@@ -136,7 +140,7 @@ class ProfileController extends Controller
             return redirect()->back()->withErrors($e->getMessage());
         }
 
-        CredentialChange::record(get_user()->contact_id);
+        CredentialChange::recordOrDefer(get_user()->contact_id);
 
         // Translated first: ending the session forgets which language the customer chose.
         $message = utrans('register.passwordReset', [], $request);

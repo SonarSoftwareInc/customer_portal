@@ -3,7 +3,9 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * The most recent time each contact's portal login was changed through the portal.
@@ -30,6 +32,37 @@ class CredentialChange extends Model
         });
     }
 
+    /**
+     * Record a change that Sonar has already accepted, so it is too late to fail. When the database cannot be written
+     * to, the change is noted in the cache instead and recorded the next time the contact's login is checked.
+     */
+    public static function recordOrDefer(int $contactId): void
+    {
+        try {
+            static::record($contactId);
+        } catch (Throwable $e) {
+            report($e);
+            rescue(fn () => Cache::forever(self::deferredKey($contactId), true));
+        }
+    }
+
+    /**
+     * Record the change that recordOrDefer() could not, if there is one.
+     *
+     * @return bool whether there was one
+     */
+    public static function recordDeferred(int $contactId): bool
+    {
+        if (! Cache::has(self::deferredKey($contactId))) {
+            return false;
+        }
+
+        static::record($contactId);
+        Cache::forget(self::deferredKey($contactId));
+
+        return true;
+    }
+
     public static function latestId(): int
     {
         return (int) static::max('id');
@@ -37,6 +70,13 @@ class CredentialChange extends Model
 
     public static function happenedSince(int $id, int $contactId): bool
     {
+        static::recordDeferred($contactId);
+
         return static::where('contact_id', $contactId)->where('id', '>', $id)->exists();
+    }
+
+    private static function deferredKey(int $contactId): string
+    {
+        return "credential_change_deferred.$contactId";
     }
 }
