@@ -455,7 +455,7 @@ class BillingController extends Controller
     public function storeBank(CreateBankAccountRequest $request): RedirectResponse
     {
         if (config('customer_portal.enable_bank_payments') != true) {
-            return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput($request->except(['account_number', 'routing_number', 'routing_number_canadian', 'institution_number', 'transit_number']));
         }
 
         $bankAccount = $this->createBankAccountObjectFromRequest($request);
@@ -476,7 +476,7 @@ class BillingController extends Controller
             );
         } catch (Exception $e) {
             Log::error($e);
-            return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput();
+            return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput($request->except(['account_number', 'routing_number', 'routing_number_canadian', 'institution_number', 'transit_number']));
         }
 
         unset($bankAccount);

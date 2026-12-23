@@ -177,7 +177,7 @@ describe('reset request throttling', function () {
         authRequestPasswordReset($this)->assertRedirect('/');
     });
 
-    it('lifts the throttle two minutes after the last failure, and only for that client address', function () {
+    it('lifts the throttle two minutes after the first failure, and only for that client address', function () {
         sonar()->failWith('POST', '/customer_portal/email_lookup', 404, 'Unknown.');
 
         for ($attempt = 0; $attempt < 6; $attempt++) {

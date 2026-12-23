@@ -21,7 +21,7 @@ export class Navigation {
         this.dataUsage = link('/portal/data_usage')
         this.contracts = link('/portal/agreements')
         this.profile = link('/portal/profile')
-        this.logOut = link('/logout')
+        this.logOut = this.sidebar.locator('form[action$="/logout"] button.nav-link')
         this.selected = this.sidebar.locator('a.nav-link.selected')
     }
 }

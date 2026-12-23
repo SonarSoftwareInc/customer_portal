@@ -262,7 +262,7 @@ describe('new password throttling', function () {
         authChoosePassword($this, $reset->token)->assertRedirect('/');
     });
 
-    it('lifts the lock two minutes after the last failure', function () {
+    it('lifts the lock two minutes after the first failure', function () {
         $reset = authPasswordReset();
 
         for ($attempt = 0; $attempt < 6; $attempt++) {

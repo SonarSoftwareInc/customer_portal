@@ -211,7 +211,7 @@ describe('lockout', function () {
         expect(session('errors')->all())->toBe([trans('errors.tooManyFailedAuthenticationAttempts', [], 'fr')]);
     });
 
-    it('lifts the lockout two minutes after the last wrong guess', function () {
+    it('lifts the lockout two minutes after the first wrong guess', function () {
         ($this->platformFailedAttempts)(11);
 
         $this->travel(119)->seconds();

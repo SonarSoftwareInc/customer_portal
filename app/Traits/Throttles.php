@@ -19,14 +19,22 @@ trait Throttles
 
     /**
      * Increment the throttle value
+     *
+     * The count lives for two minutes from the first failure; later failures do not extend it. add() and increment()
+     * are atomic in the cache store, so concurrent failures are all counted.
      */
     protected function incrementThrottleValue($throttleName, $tag)
     {
-        Cache::tags("$throttleName.throttle")->put(
-            $tag,
-            (int) Cache::tags("$throttleName.throttle")->get($tag) + 1,
-            Carbon::now()->addMinutes(2)
-        );
+        $cache = Cache::tags("$throttleName.throttle");
+        $window = Carbon::now()->addMinutes(2);
+
+        $added = $cache->add($tag, 0, $window);
+        $count = (int) $cache->increment($tag);
+
+        // The count expired between add() and increment(), so increment() created it without an expiry.
+        if (! $added && $count === 1) {
+            $cache->put($tag, 1, $window);
+        }
     }
 
     /**

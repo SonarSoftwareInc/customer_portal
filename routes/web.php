@@ -122,6 +122,6 @@ Route::middleware('language')->group(function () {
         });
     });
 
-    Route::get('/logout', [AuthenticationController::class, 'logout']);
+    Route::post('/logout', [AuthenticationController::class, 'logout']);
     Route::post('/language', [LanguageController::class, 'update']);
 });
