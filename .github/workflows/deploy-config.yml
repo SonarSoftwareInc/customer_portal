@@ -13,10 +13,14 @@ jobs:
       - name: Check install.sh syntax.
         run: bash -n install.sh
 
+      # The runner is not root, so the script exits at its root check unless an
+      # option is handled first. Check the output, not only the exit code.
       - name: Check install.sh options.
         run: |
-          bash install.sh --help
-          if bash install.sh --bogus; then exit 1; fi
+          help=$(bash install.sh --help)
+          grep -q -- '--skip-certbot' <<<"$help"
+          if out=$(bash install.sh --bogus 2>&1); then exit 1; fi
+          grep -q 'Unknown option: --bogus' <<<"$out"
 
       - name: Validate docker-compose.yml against .env.example.
         run: cp .env.example .env && docker compose config --quiet

@@ -148,24 +148,56 @@ valid_domain() {
 }
 # Laravel trusts * on its own, or a list of IP addresses and CIDR ranges.
 # Anything else, such as a host name, matches no proxy, so the portal would
-# see every customer as the proxy.
+# see every customer as the proxy. PHP rejects IPv4 octets with a leading
+# zero, so they are rejected here too.
+valid_ipv4() {
+    local octet='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+    local re="^${octet}(\\.${octet}){3}\$"
+    [[ $1 =~ $re ]]
+}
+# Eight groups of up to four hex digits, where :: stands for one or more groups
+# of zeros and may appear once. An IPv4 address can stand for the last two groups.
+valid_ipv6() {
+    local addr=$1 group='[0-9A-Fa-f]{1,4}' head tail part colons groups=0
+    local list="^${group}(:${group})*\$"
+    if [[ $addr == *.* ]]; then
+        valid_ipv4 "${addr##*:}" || return 1
+        addr="${addr%:*}:0:0"
+    fi
+    if [[ $addr == *::* ]]; then
+        [[ $addr == *::*::* ]] && return 1
+        head=${addr%%::*}
+        tail=${addr#*::}
+        for part in "$head" "$tail"; do
+            [ -z "$part" ] && continue
+            [[ $part =~ $list ]] || return 1
+            colons=${part//[^:]/}
+            groups=$((groups + ${#colons} + 1))
+        done
+        [ "$groups" -le 7 ]
+    else
+        [[ $addr =~ $list ]] || return 1
+        colons=${addr//[^:]/}
+        [ "${#colons}" -eq 7 ]
+    fi
+}
+# A /0 range matches every address, so Laravel would trust whatever a customer
+# puts in X-Forwarded-For. * trusts only the address that connects, so it is
+# the safe way to trust any proxy.
 valid_proxy_entry() {
-    local addr=${1%%/*} mask="" max o
+    local addr=${1%%/*} mask="" max
     if [[ $1 == */* ]]; then
         mask=${1#*/}
-        [[ $mask =~ ^[0-9]{1,3}$ ]] || return 1
+        [[ $mask =~ ^[1-9][0-9]{0,2}$ ]] || return 1
     fi
-    if [[ $addr =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+    if valid_ipv4 "$addr"; then
         max=32
-        for o in ${addr//./ }; do
-            [ "$((10#$o))" -le 255 ] || return 1
-        done
-    elif [[ $addr == *:* && $addr =~ ^[0-9A-Fa-f:.]+$ ]]; then
+    elif [[ $addr == *:* ]] && valid_ipv6 "$addr"; then
         max=128
     else
         return 1
     fi
-    [ -z "$mask" ] || [ "$((10#$mask))" -le "$max" ]
+    [ -z "$mask" ] || [ "$mask" -le "$max" ]
 }
 valid_proxies() {
     local rest="$1," entry
@@ -175,6 +207,14 @@ valid_proxies() {
         rest=${rest#*,}
         valid_proxy_entry "$entry" || return 1
     done
+}
+proxies_error() {
+    if [[ ",$1," =~ /0+, ]]; then
+        echo "### A /0 range would let customers choose the IP address the portal sees. Enter * on its own to trust"
+        echo "### whatever connects to this server, or list your proxy's addresses."
+    else
+        echo "### Enter IP addresses or CIDR ranges, such as 203.0.113.10 or 10.0.0.0/8, separated by commas, or * on its own."
+    fi
 }
 PREVIOUS_NGINX_HOST="${NGINX_HOST:-}"
 while :; do
@@ -196,6 +236,11 @@ fi
 
 # New installations restrict forwarded headers to the proxies listed in TRUSTED_PROXIES.
 TRUSTED_PROXIES_ENABLED="${TRUSTED_PROXIES_ENABLED:-true}"
+# The portal reads the value with PHP's boolean filter, so read it the same way.
+case "${TRUSTED_PROXIES_ENABLED,,}" in
+    true|yes|on|1) TRUSTED_PROXIES_ENABLED=true ;;
+    *) TRUSTED_PROXIES_ENABLED=false ;;
+esac
 if [ "$TRUSTED_PROXIES_ENABLED" = "true" ] && [ "$SKIP_CERTBOT" = true ]; then
     # Customers always come through the proxy here. A blank list would make the
     # portal treat the proxy as the client, so every customer would share one
@@ -206,7 +251,7 @@ if [ "$TRUSTED_PROXIES_ENABLED" = "true" ] && [ "$SKIP_CERTBOT" = true ]; then
         ask TRUSTED_PROXIES -ep "Trusted proxies: " -i "${TRUSTED_PROXIES:-}"
         TRUSTED_PROXIES="${TRUSTED_PROXIES//[[:space:]]/}"
         valid_proxies "$TRUSTED_PROXIES" && break
-        echo "### Enter IP addresses or CIDR ranges, such as 203.0.113.10 or 10.0.0.0/8, separated by commas, or * on its own."
+        proxies_error "$TRUSTED_PROXIES"
     done
 elif [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
     echo "If the portal is reached through a load balancer, reverse proxy or tunnel, enter the proxy addresses or"
@@ -219,7 +264,7 @@ elif [ "$TRUSTED_PROXIES_ENABLED" = "true" ]; then
         if [ -z "$TRUSTED_PROXIES" ] || valid_proxies "$TRUSTED_PROXIES"; then
             break
         fi
-        echo "### Enter IP addresses or CIDR ranges, such as 203.0.113.10 or 10.0.0.0/8, separated by commas, or * on its own."
+        proxies_error "$TRUSTED_PROXIES"
     done
 fi
 
@@ -261,6 +306,19 @@ delete_certificate() {
     rm -rf "$RENEWAL_CONF"
 }
 
+# The portal and certbot containers can write to data/certbot/conf. This script
+# runs as root on the host, so a link there that leads anywhere else must not
+# get it to change or delete files outside that folder.
+CONF_REAL=$(realpath -m ./data/certbot/conf)
+for dir in live archive renewal; do
+    if [ "$(realpath -m "./data/certbot/conf/$dir")" != "$CONF_REAL/$dir" ]; then
+        echo "### data/certbot/conf/$dir is a link, and this script does not follow it. Remove the link itself with"
+        echo "###   sudo rm ./data/certbot/conf/$dir"
+        echo "### then run this script again."
+        exit 1
+    fi
+done
+
 if [ "$SKIP_CERTBOT" = true ]; then
     # Let's Encrypt cannot reach a portal behind a proxy that handles HTTPS, so
     # the certbot container must stop trying to renew a certificate it issued
@@ -285,6 +343,18 @@ if [ "$SKIP_CERTBOT" = true ]; then
         fi
     fi
 
+    # certbot's own links from live/ into archive/ stay inside the folder.
+    for path in "$CERT_DIR" "$CERT_DIR/fullchain.pem" "$CERT_DIR/privkey.pem"; do
+        if [ -e "$path" ] || [ -L "$path" ]; then
+            target=$(realpath -m "$path")
+            if [[ $target != "$CONF_REAL"/* ]]; then
+                echo "### $path leads to $target, outside data/certbot/conf. Remove it"
+                echo "### (rm removes a link, not the file it leads to), then run this script again."
+                exit 1
+            fi
+        fi
+    done
+
     # Keep a certificate from an earlier run, or one put here for the proxy to verify.
     if [ -f "$CERT_DIR/fullchain.pem" ] && [ -f "$CERT_DIR/privkey.pem" ]; then
         echo "### Keeping the existing certificate in $CERT_DIR"
@@ -298,6 +368,9 @@ if [ "$SKIP_CERTBOT" = true ]; then
             cn="Sonar Customer Portal"
         fi
         mkdir -p "$CERT_DIR"
+        # openssl writes through a link, even one that leads nowhere yet, so
+        # remove what is there first. rm removes a link itself.
+        rm -f "$CERT_DIR/privkey.pem" "$CERT_DIR/fullchain.pem"
         openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes \
             -keyout "$CERT_DIR/privkey.pem" \
             -out "$CERT_DIR/fullchain.pem" \
@@ -340,43 +413,65 @@ if [ "$SKIP_CERTBOT" = true ]; then
     echo "### portal's certificate."
     echo
 else
-    # The portal's nginx starts only after its startup scripts finish. Wait until
-    # it answers on port 80, where it serves Let's Encrypt's challenge files from
-    # /var/www/certbot. curl prints the HTTP status code, or 000 while nothing answers.
-    echo "### Waiting for the portal to answer on port 80..."
-    deadline=$((SECONDS + 300))
-    until [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $NGINX_HOST" \
-            http://127.0.0.1/.well-known/acme-challenge/) == [1-5][0-9][0-9] ]]; do
-        if [ "$SECONDS" -ge "$deadline" ]; then
-            echo "### The portal did not answer on port 80 within 5 minutes. See: sudo $COMPOSE logs app"
-            exit 1
-        fi
-        sleep 1
-    done
-
-    echo "### Switching certificate renewal to the webroot method..."
-
-    # certonly would issue a second certificate here, and Let's Encrypt allows only
-    # 5 a week for the same domain. reconfigure saves the new method after a test
-    # renewal against Let's Encrypt's staging server, whose certificates are not
-    # kept and do not count toward that limit.
-    if ! $COMPOSE run --rm \
-        --entrypoint "\
-          certbot reconfigure \
-            --cert-name $NGINX_HOST \
-            --webroot \
-            -w /var/www/certbot" certbot; then
+    # The certificate is issued by now, so a problem from here on is reported and
+    # the script carries on to the settings key: running it again would request
+    # another certificate.
+    RENEWAL_SWITCHED=false
+    renewal_not_switched() {
         echo "### The certificate for $NGINX_HOST was issued, but it is still set to renew with certbot's own web server,"
         echo "### which cannot work now that the portal holds port 80. Once the portal answers on port 80, run this to"
         echo "### renew through the portal instead:"
         echo "###   sudo $COMPOSE run --rm --entrypoint \"certbot reconfigure --cert-name $NGINX_HOST --webroot -w /var/www/certbot\" certbot"
         echo "### Running install.sh again would request another certificate."
-        exit 1
+    }
+
+    # The portal's nginx starts only after its startup scripts finish. Wait until
+    # it answers on port 80, where it serves Let's Encrypt's challenge files from
+    # /var/www/certbot. curl prints the HTTP status code, or 000 while nothing answers.
+    echo "### Waiting for the portal to answer on port 80..."
+    PORTAL_ANSWERED=true
+    deadline=$((SECONDS + 300))
+    until [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $NGINX_HOST" \
+            http://127.0.0.1/.well-known/acme-challenge/) == [1-5][0-9][0-9] ]]; do
+        if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "### The portal did not answer on port 80 within 5 minutes. See: sudo $COMPOSE logs app"
+            PORTAL_ANSWERED=false
+            break
+        fi
+        sleep 1
+    done
+
+    if [ "$PORTAL_ANSWERED" = true ]; then
+        echo "### Switching certificate renewal to the webroot method..."
+
+        # certonly would issue a second certificate here, and Let's Encrypt allows only
+        # 5 a week for the same domain. reconfigure saves the new method after a test
+        # renewal against Let's Encrypt's staging server, whose certificates are not
+        # kept and do not count toward that limit.
+        if $COMPOSE run --rm \
+            --entrypoint "\
+              certbot reconfigure \
+                --cert-name $NGINX_HOST \
+                --webroot \
+                -w /var/www/certbot" certbot; then
+            RENEWAL_SWITCHED=true
+        fi
+    fi
+    if [ "$RENEWAL_SWITCHED" != true ]; then
+        renewal_not_switched
     fi
     echo
 fi
 
 echo "### The app key is: $APP_KEY";
 echo "### Back this up somewhere in case you need it."
-docker exec sonar-customerportal sh -c "/etc/my_init.d/99_init_laravel.sh && cd /var/www/html && setuser www-data php artisan sonar:settingskey"
+SETTINGS_KEY_COMMAND="/etc/my_init.d/99_init_laravel.sh && cd /var/www/html && setuser www-data php artisan sonar:settingskey"
+if ! docker exec sonar-customerportal sh -c "$SETTINGS_KEY_COMMAND"; then
+    echo "### The settings key could not be generated. Once the portal is running (sudo $COMPOSE ps), run:"
+    echo "###   sudo docker exec sonar-customerportal sh -c \"$SETTINGS_KEY_COMMAND\""
+    exit 1
+fi
 echo "### Navigate to https://$NGINX_HOST/settings and use the above settings key configure your portal."
+if [ "$SKIP_CERTBOT" != true ] && [ "$RENEWAL_SWITCHED" != true ]; then
+    echo "### Certificate renewal still needs the certbot reconfigure command shown above."
+fi
