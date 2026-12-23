@@ -20,15 +20,13 @@ class CredentialChange extends Model
     /**
      * Record that a contact's login changed, and withdraw the reset link that was emailed for the previous one.
      */
-    public static function record(int $contactId): int
+    public static function record(int $contactId): void
     {
-        return DB::transaction(function () use ($contactId) {
+        DB::transaction(function () use ($contactId) {
             $change = static::create(['contact_id' => $contactId]);
 
             static::where('contact_id', $contactId)->where('id', '<', $change->id)->delete();
             PasswordReset::where('contact_id', $contactId)->delete();
-
-            return $change->id;
         });
     }
 

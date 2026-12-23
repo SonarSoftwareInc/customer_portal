@@ -136,12 +136,15 @@ class ProfileController extends Controller
             return redirect()->back()->withErrors($e->getMessage());
         }
 
-        (new CustomerSession($request->session()))
-            ->continueAfter(CredentialChange::record(get_user()->contact_id));
+        CredentialChange::record(get_user()->contact_id);
+
+        // Translated first: ending the session forgets which language the customer chose.
+        $message = utrans('register.passwordReset', [], $request);
+        (new CustomerSession($request->session()))->end();
 
         return redirect()
-            ->action([\App\Http\Controllers\ProfileController::class, 'show'])
-            ->with('success', utrans('profile.passwordUpdated'));
+            ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+            ->with('success', $message);
     }
 
     /**

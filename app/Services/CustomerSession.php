@@ -60,15 +60,6 @@ class CustomerSession
             && ($contact->email_address ?? null) === ($user->email_address ?? null);
     }
 
-    /**
-     * Keep this session, and only this one, open after its customer changed their password.
-     */
-    public function continueAfter(int $change): void
-    {
-        $this->session->regenerate(true);
-        $this->session->put(self::LAST_CHANGE, $change);
-    }
-
     public function updateEmailAddress(?string $emailAddress): void
     {
         $user = clone $this->session->get('user');

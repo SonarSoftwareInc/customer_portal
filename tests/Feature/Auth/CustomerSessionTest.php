@@ -58,16 +58,25 @@ describe('a change made through the portal', function () {
         authExpectLoggedOut($this);
     });
 
-    it('keeps the browser that changed the password logged in, under a new session ID', function () {
+    it('logs out the browser that changed the password as well, and tells the customer to log in again', function () {
         $this->withSession(customerSession())->get('/portal/profile')->assertOk();
         $before = session()->getId();
         $this->withCookie(session()->getName(), $before);
 
-        authChangePasswordOnProfile($this)->assertSessionHas('success');
+        authChangePasswordOnProfile($this)
+            ->assertRedirect('/')
+            ->assertSessionMissing(['authenticated', 'user']);
 
-        expect(session()->getId())->not->toBe($before)
-            ->and(session()->getHandler()->read($before))->toBe('');
-        $this->get('/portal/profile')->assertOk();
+        expect(session()->getHandler()->read($before))->toBe('');
+        $this->get('/')->assertOk()->assertSee(trans('register.passwordReset'));
+    });
+
+    it('confirms the change in the language the customer chose', function () {
+        App\UsernameLanguage::create(['username' => SonarApi::USERNAME, 'language' => 'fr']);
+
+        $this->withSession(customerSession());
+
+        authChangePasswordOnProfile($this)->assertSessionHas('success', trans('register.passwordReset', [], 'fr'));
     });
 
     it('leaves every session alone when Sonar refuses the new password', function () {
@@ -123,7 +132,6 @@ describe('a change made through the portal', function () {
     it('lets the customer log in again after the change', function () {
         $this->withSession(customerSession());
         authChangePasswordOnProfile($this);
-        $this->get('/logout');
 
         $this->post('/', ['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD, 'language' => 'en'])
             ->assertSessionHas('authenticated', true);

@@ -35,8 +35,8 @@ beforeEach(function () {
 it('changes the password once the current one is confirmed', function () {
     $this->withSession(customerSession())
         ->patch('/portal/profile/password', accountPasswordForm())
-        ->assertRedirect('/portal/profile')
-        ->assertSessionHas('success', 'Password successfully updated.')
+        ->assertRedirect('/')
+        ->assertSessionHas('success', 'Password has been reset. Please login again.')
         ->assertSessionHasNoErrors();
 
     $check = sonar()->requestsTo('POST', '/customer_portal/auth');
@@ -50,7 +50,7 @@ it('changes the password once the current one is confirmed', function () {
 it('checks the current password against the logged in username, not one from the form', function () {
     $this->withSession(customerSession())
         ->patch('/portal/profile/password', accountPasswordForm(['username' => 'someone.else']))
-        ->assertRedirect('/portal/profile');
+        ->assertRedirect('/');
 
     expect(sonar()->requestsTo('POST', '/customer_portal/auth')[0]['body']['username'])->toBe(SonarApi::USERNAME);
 });
@@ -75,7 +75,7 @@ it('refuses a new password weaker than the portal requires', function (int $requ
             'new_password' => $password,
             'new_password_confirmation' => $password,
         ]))
-        ->assertRedirect('/portal/profile');
+        ->assertRedirect($accepted ? '/' : '/portal/profile');
 
     if ($accepted) {
         $response->assertSessionHas('success');

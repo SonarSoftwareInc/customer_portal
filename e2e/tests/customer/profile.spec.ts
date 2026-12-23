@@ -1,5 +1,6 @@
 import { CUSTOMER } from '../../config/env'
 import { BillingPage } from '../../pages/BillingPage'
+import { LoginPage } from '../../pages/LoginPage'
 import { Navigation } from '../../pages/Navigation'
 import { ProfilePage } from '../../pages/ProfilePage'
 import { expect, test } from '../../support/fixtures'
@@ -68,7 +69,10 @@ test.describe('profile', () => {
         await profilePage.goto()
         await profilePage.updatePassword(CUSTOMER.password, NEW_PASSWORD)
 
-        await expect(profilePage.success).toContainText('Password successfully updated.')
+        // Every browser has to log in with the new password, this one included.
+        const loginPage = new LoginPage(page)
+        await expect(page).toHaveURL(LoginPage.path)
+        await expect(loginPage.success).toContainText('Password has been reset. Please login again.')
         // The current password is checked with Sonar before the new one is saved.
         expect(await sonar.requestsTo('POST', '/customer_portal/auth')).toMatchObject([
             { body: { username: CUSTOMER.username, password: CUSTOMER.password } },

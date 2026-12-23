@@ -20,7 +20,6 @@ return [
     'newPassword' => 'Nueva Contraseña',
     'newPasswordConfirmed' => 'Confirmar Contraseña',
     'changePassword' => 'Cambiar Contraseña',
-    'passwordUpdated' => 'Contraseña actualizada con éxito.',
     'emailUsedFor' => 'Este correo electrónico será utilizado para enviar alertas de facturación, notificaciones de servicio y restablecimientos de contraseña.',
     'passwordConfirm--helper' => 'Reingresa la nueva contraseña',
 ];

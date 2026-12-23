@@ -20,7 +20,6 @@ return [
     'newPassword' => 'New Password',
     'newPasswordConfirmed' => 'Confirm Password',
     'changePassword' => 'Change Password',
-    'passwordUpdated' => 'Password successfully updated.',
     'emailUsedFor' => 'This email will be used to send billing alerts, service notifications and password resets.',
     'passwordConfirm--helper' => 'Re-type new password',
 ];
