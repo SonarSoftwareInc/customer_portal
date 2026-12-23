@@ -31,8 +31,8 @@ class ContactService
   /**
    * A contact as Sonar has it now, never cached. Unlike the framework's Contact it includes the portal username.
    *
-   * Every page of a logged in customer waits for this, so it gives up on a Sonar that does not answer. The framework's
-   * HttpHelper never does: it sends its timeout as a request header.
+   * Every page of a logged in customer waits for this, so it gives up on a Sonar that does not answer sooner than the
+   * framework's HttpHelper does.
    *
    * @throws ApiException
    */

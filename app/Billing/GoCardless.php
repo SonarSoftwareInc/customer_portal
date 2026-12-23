@@ -6,6 +6,7 @@ use App\GoCardlessToken;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 use SonarSoftware\CustomerPortalFramework\Helpers\HttpHelper;
 
 class GoCardless
@@ -54,6 +55,7 @@ class GoCardless
      * @return mixed
      *
      * @throws \GoCardlessPro\Core\Exception\InvalidStateException
+     * @throws NoResponseException when Sonar may or may not have saved the bank account
      */
     public function completeRedirect(GoCardlessToken $goCardlessToken)
     {
@@ -78,6 +80,8 @@ class GoCardless
                 'identifier' => $bankAccount->account_number_ending,
                 'auto' => true,
             ]);
+        } catch (NoResponseException $e) {
+            throw $e;
         } catch (ApiException $e) {
             throw new InvalidArgumentException($e->getMessage());
         }

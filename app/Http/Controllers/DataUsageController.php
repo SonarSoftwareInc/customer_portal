@@ -8,9 +8,11 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\Factory;
 use Illuminate\View\View;
 use SonarSoftware\CustomerPortalFramework\Controllers\DataUsageController as FrameworkDataUsageController;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 
 class DataUsageController extends Controller
 {
@@ -69,6 +71,16 @@ class DataUsageController extends Controller
 
         try {
             $this->frameworkDataUsageController->purchaseTopOff(get_user()->account_id, $request->input('quantity'));
+        } catch (NoResponseException $e) {
+            // Sonar may have added and charged for the capacity, so don't send the customer back to buy it again.
+            Log::error($e->getMessage());
+            $this->clearTopOffCache();
+            (new BillingController())->rememberUnknownOutcome();
+
+            return redirect()
+                ->action([\App\Http\Controllers\DataUsageController::class, 'index'])
+                ->withErrors(utrans('errors.topOffOutcomeUnknown'))
+                ->with('outcome_unknown', true);
         } catch (Exception $e) {
             return redirect()->back()->withErrors(utrans('errors.failedToAddDataUsage'));
         }
@@ -87,6 +99,10 @@ class DataUsageController extends Controller
      */
     private function getPolicyDetails()
     {
+        if ((new BillingController())->clearBillingCacheIfOutcomeUnknown()) {
+            Cache::tags('usage_based_billing_policy_details')->forget(get_user()->account_id);
+        }
+
         if (! Cache::tags('usage_based_billing_policy_details')->has(get_user()->account_id)) {
             $policyDetails = $this->frameworkDataUsageController->getUsageBasedBillingPolicyDetails(
                 get_user()->account_id

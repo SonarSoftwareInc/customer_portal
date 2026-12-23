@@ -26,6 +26,7 @@ use SonarSoftware\CustomerPortalFramework\Controllers\AccountBillingController;
 use SonarSoftware\CustomerPortalFramework\Controllers\AccountController;
 use SonarSoftware\CustomerPortalFramework\Controllers\DataUsageController as FrameworkDataUsageController;
 use SonarSoftware\CustomerPortalFramework\Controllers\SystemController;
+use SonarSoftware\CustomerPortalFramework\Exceptions\NoResponseException;
 use SonarSoftware\CustomerPortalFramework\Helpers\CreditCardValidator;
 use SonarSoftware\CustomerPortalFramework\Models\BankAccount;
 use SonarSoftware\CustomerPortalFramework\Models\CreditCard;
@@ -55,6 +56,8 @@ class BillingController extends Controller
 
     public function index(): Factory|View
     {
+        $this->clearBillingCacheIfOutcomeUnknown();
+
         $contact = $this->getContact();
         $accountDetails = $this->accountController->getAccountDetails(get_user()->account_id);
         $billingDetails = $this->getAccountBillingDetails();
@@ -127,6 +130,8 @@ class BillingController extends Controller
      */
     public function makePayment(): Factory|View|RedirectResponse
     {
+        $this->clearBillingCacheIfOutcomeUnknown();
+
         $billingDetails = $this->getAccountBillingDetails();
         $paymentMethods = $this->generatePaymentMethodListForPaymentPage();
         if (count($paymentMethods) == 0) {
@@ -195,6 +200,8 @@ class BillingController extends Controller
             case 'new_card':
                 try {
                     $this->payWithNewTokenizedCreditCard($request);
+                } catch (NoResponseException $e) {
+                    return $this->outcomeUnknown($e, utrans('errors.paymentOutcomeUnknown'));
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -204,6 +211,8 @@ class BillingController extends Controller
             default:
                 try {
                     $this->payWithExistingPaymentMethod($request);
+                } catch (NoResponseException $e) {
+                    return $this->outcomeUnknown($e, utrans('errors.paymentOutcomeUnknown'));
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -228,6 +237,8 @@ class BillingController extends Controller
             case 'new_card':
                 try {
                     $result = $this->payWithNewCreditCard($request);
+                } catch (NoResponseException $e) {
+                    return $this->outcomeUnknown($e, utrans('errors.paymentOutcomeUnknown'));
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -250,6 +261,8 @@ class BillingController extends Controller
                 //If we've made it here, this is an existing payment method
                 try {
                     $result = $this->payWithExistingPaymentMethod($request);
+                } catch (NoResponseException $e) {
+                    return $this->outcomeUnknown($e, utrans('errors.paymentOutcomeUnknown'));
                 } catch (Exception $e) {
                     Log::error($e->getMessage());
 
@@ -407,6 +420,8 @@ class BillingController extends Controller
                 $card,
                 (bool)$request->input('auto')
             );
+        } catch (NoResponseException $e) {
+            return $this->outcomeUnknown($e, utrans('errors.paymentMethodOutcomeUnknown'));
         } catch (Exception $e) {
             return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput();
         }
@@ -437,6 +452,8 @@ class BillingController extends Controller
                 $card,
                 (bool)$request->input('auto')
             );
+        } catch (NoResponseException $e) {
+            return $this->outcomeUnknown($e, utrans('errors.paymentMethodOutcomeUnknown'));
         } catch (Exception $e) {
             return redirect()->back()->withErrors(utrans('errors.failedToCreateCard'))->withInput($request->except(['cc-number', 'cvc']));
         }
@@ -474,6 +491,8 @@ class BillingController extends Controller
                 (bool)$request->input('auto'),
                 $address
             );
+        } catch (NoResponseException $e) {
+            return $this->outcomeUnknown($e, utrans('errors.paymentMethodOutcomeUnknown'));
         } catch (Exception $e) {
             Log::error($e);
             return redirect()->back()->withErrors(utrans('errors.failedToCreateBankAccount'))->withInput();
@@ -503,6 +522,8 @@ class BillingController extends Controller
                 trim($request->input('amount')),
                 $request->input('payment_tracker_id')
             );
+        } catch (NoResponseException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error($e->getMessage());
             throw new Exception(utrans('billing.paymentFailedTryAnother'));
@@ -534,6 +555,8 @@ class BillingController extends Controller
                 (bool)$request->input('makeAuto'),
                 $request->input('payment_tracker_id')
             );
+        } catch (NoResponseException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new InvalidArgumentException(utrans('billing.errorSubmittingPayment'));
         }
@@ -563,6 +586,8 @@ class BillingController extends Controller
                 (bool)$request->input('makeAuto'),
                 $request->input('payment_tracker_id')
             );
+        } catch (NoResponseException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new InvalidArgumentException(utrans('billing.errorSubmittingPayment'));
         }
@@ -768,6 +793,44 @@ class BillingController extends Controller
         Cache::tags('billing.transactions')->forget(get_user()->account_id);
         Cache::tags('billing.payment_methods')->forget(get_user()->account_id);
         Cache::tags('billing.outstanding_invoices')->forget(get_user()->account_id);
+    }
+
+    /**
+     * Show fresh billing data for a while, because Sonar may still be processing a request whose outcome is unknown.
+     * Clearing the cache once is not enough: the next page would cache the data from before the payment again.
+     */
+    public function rememberUnknownOutcome(): void
+    {
+        $this->clearBillingCache();
+        Cache::tags('billing.outcome_unknown')->put(get_user()->account_id, true, Carbon::now()->addMinutes(15));
+    }
+
+    /**
+     * @return bool whether the outcome of a recent request is unknown
+     */
+    public function clearBillingCacheIfOutcomeUnknown(): bool
+    {
+        if (!Cache::tags('billing.outcome_unknown')->has(get_user()->account_id)) {
+            return false;
+        }
+
+        $this->clearBillingCache();
+
+        return true;
+    }
+
+    /**
+     * Send the customer to the billing page to check what happened. Not back to the form, which invites a second try.
+     */
+    private function outcomeUnknown(NoResponseException $e, string $message): RedirectResponse
+    {
+        Log::error($e->getMessage());
+        $this->rememberUnknownOutcome();
+
+        return redirect()
+            ->action([BillingController::class, 'index'])
+            ->withErrors($message)
+            ->with('outcome_unknown', true);
     }
 
     /**

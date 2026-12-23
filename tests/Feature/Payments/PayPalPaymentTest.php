@@ -366,6 +366,18 @@ describe('completing a payment', function () {
             ->assertDontSee(__('billing.paypalSuccess'));
     });
 
+    it('fetches fresh billing data when Sonar may have recorded the payment', function () {
+        paymentsPayPalToken();
+        $this->withSession(customerSession())->get('/portal/billing')->assertOk();
+        sonar()->loseAnswersFrom('POST', PAYMENTS_SONAR_PAYPAL);
+
+        $this->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
+            ->assertSee(__('errors.failedToApplyPaypalPayment'));
+        $this->get('/portal/billing')->assertOk();
+
+        expect(sonar()->requestsTo('GET', PAYMENTS_ACCOUNT.'/billing_details'))->toHaveCount(2);
+    });
+
     it('shows the PayPal error page when PayPal does not know the payment', function () {
         paymentsPayPalToken();
         $this->paypal->failWith('GET', '/v1/payments/payment/PAY-unknown', 404, 'INVALID_RESOURCE_ID');
