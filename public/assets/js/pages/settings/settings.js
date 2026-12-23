@@ -18,7 +18,7 @@ function updateSubdivisions()
         var show = false;
         $.each(data.subdivisions, function (index, value) {
             show = true;
-           $("#state").append("<option value='" + index + "'>" + value + "</option>");
+           $("#state").append($("<option>").val(index).text(value));
         });
         if (show === true) {
             $("#stateWrapper").show();

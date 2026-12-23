@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Install PHP.
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -47,7 +47,7 @@ jobs:
           node-version: 22
 
       - name: Install backend dependencies.
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 4.0.0
 
       - name: Run Pest.
         run: vendor/bin/pest --coverage
@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
 
       - name: Install PHP.
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ${{ env.PHP_EXTENSIONS }}
@@ -72,7 +72,7 @@ jobs:
 
       # Without dev packages, like the production image.
       - name: Install backend dependencies.
-        uses: ramsey/composer-install@v4
+        uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 4.0.0
         with:
           composer-options: --no-dev
 

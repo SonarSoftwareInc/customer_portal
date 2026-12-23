@@ -253,6 +253,18 @@ test.describe('bank accounts', () => {
         ])
     })
 
+    test('a state or province with an apostrophe in its name can be chosen', async ({ page, settings }) => {
+        await settings.apply({ bank_payments_enabled: 1 })
+        const addBankAccountPage = new AddBankAccountPage(page)
+        await addBankAccountPage.goto()
+
+        await addBankAccountPage.selectCountry('BD')
+
+        // The value used to be cut off at the apostrophe ("Cox").
+        await addBankAccountPage.state.selectOption({ label: "Cox's Bazar" })
+        await expect(addBankAccountPage.state).toHaveValue("Cox's Bazar")
+    })
+
     test('a saved bank account is listed and can be deleted', async ({ page, sonar, settings }) => {
         await settings.apply({ bank_payments_enabled: 1 })
         await sonar.respondWith('GET', `${ACCOUNT}/payment_methods`, [savedCard(), BANK_ACCOUNT])

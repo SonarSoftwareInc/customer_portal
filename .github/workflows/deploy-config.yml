@@ -7,6 +7,8 @@ jobs:
     steps:
       - name: Check out code.
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Check install.sh syntax.
         run: bash -n install.sh

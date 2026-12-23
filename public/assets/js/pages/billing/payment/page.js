@@ -145,13 +145,13 @@ function updateSubdivisions()
         let initialValue = "";
         $.each(data.subdivisions, function (index, value) {
             // When updating subdivisions there needs to be a default or we submit an invalid country / state combo
-            let selected = "";
+            let option = $("<option>").val(index).text(value);
             if (show === false) {
-                selected = " selected=\"selected\"";
+                option.prop("selected", true);
                 initialValue = index;
             }
             show = true;
-           $("#state").append("<option value='" + index + "'" + selected + ">" + value + "</option>");
+            $("#state").append(option);
         });
         if (show === true) {
             $("#state").val(initialValue);
