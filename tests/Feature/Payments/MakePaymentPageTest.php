@@ -311,6 +311,15 @@ describe('with Stripe enabled', function () {
             ->and($setupIntents[0]['headers'])->toContain('Authorization: Bearer sk_test_private');
     });
 
+    it('tags the new Stripe customer with the portal account ID', function () {
+        $this->withSession(customerSession())->get(PAYMENTS_PAGE)->assertOk();
+
+        $customers = $this->stripe->requestsTo('POST', '/v1/customers');
+
+        expect($customers)->toHaveCount(1)
+            ->and($customers[0]['params'])->toBe(['metadata' => ['account_id' => SonarApi::ACCOUNT_ID]]);
+    });
+
     it('offers the same payment methods as the plain card form', function () {
         $html = $this->withSession(customerSession())->get(PAYMENTS_PAGE)->assertOk()->getContent();
 
