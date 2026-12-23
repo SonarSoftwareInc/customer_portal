@@ -1,15 +1,16 @@
 @extends('layouts.no_nav')
 @php
-    // Show the page in the customer's language, as utrans() does elsewhere. The lookup can read
-    // the database, which may be what failed. In that case use the language remembered in the
-    // customer's cookie if there is one, and English otherwise.
+    // Show the page in the customer's language: their saved language, else their language cookie,
+    // else the portal's language. Looking up the saved language reads the database, which may be
+    // what failed. In that case use the cookie if the portal offers that language, and the
+    // portal's language otherwise.
     try {
         $errorLanguage = app(\App\Services\LanguageService::class)->getUserLanguage(request());
-    } catch (\Throwable $e) {
+    } catch (\Throwable) {
         $cookieLanguage = request()->cookie('language');
-        $errorLanguage = is_string($cookieLanguage) && array_key_exists($cookieLanguage, getAvailableLanguages())
+        $errorLanguage = \App\Services\LanguageService::isAvailable($cookieLanguage)
             ? $cookieLanguage
-            : 'en';
+            : \Illuminate\Support\Facades\Lang::getLocale();
     }
 @endphp
 @section('content')
@@ -24,7 +25,8 @@
                     </div>
                     <div class="card-body">
                         @if($exception->getMessage() == 'You are not authorized to perform that action')
-                            {{trans("errors.apiPermissionsFailure", [], $errorLanguage)}}
+                            {{-- Not escaped: the text is the portal's own and links to the readme. --}}
+                            {!! trans("errors.apiPermissionsFailure", [], $errorLanguage) !!}
                         @else
                             {{trans("errors.unexpectedError", [], $errorLanguage)}}
                         @endif

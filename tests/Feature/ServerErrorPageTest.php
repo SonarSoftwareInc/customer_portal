@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -57,13 +59,21 @@ class ServerErrorPageTest extends TestCase
         $response->assertDontSee('internal-host.example');
     }
 
-    public function testApiPermissionsHintIsStillShown(): void
+    #[DataProvider('languages')]
+    public function testApiPermissionsHintIsShownWithAWorkingLink(string $language): void
     {
-        $response = $this->get('/_test/api-permissions');
+        $response = $this->withUnencryptedCookie('language', $language)->get('/_test/api-permissions');
 
         $response->assertStatus(500);
-        $response->assertSee(trans('errors.apiPermissionsFailure'));
-        $response->assertDontSee(trans('errors.unexpectedError'));
+        // The hint links to the readme, so it has to reach the page as HTML, not as escaped text.
+        $response->assertSee(trans('errors.apiPermissionsFailure', [], $language), false);
+        $response->assertSee('<a href="https://github.com/SonarSoftwareInc/customer_portal/blob/master/README.md#a-note-on-initial-setup">', false);
+        $response->assertDontSee(trans('errors.unexpectedError', [], $language));
+    }
+
+    public static function languages(): array
+    {
+        return ['English' => ['en'], 'Spanish' => ['es'], 'French' => ['fr']];
     }
 
     public function testPageUsesTheCustomersLanguage(): void
@@ -78,35 +88,36 @@ class ServerErrorPageTest extends TestCase
         }
     }
 
-    public function testPageFallsBackToEnglishWhenTheDatabaseIsUnavailable(): void
+    public function testPageIgnoresALanguageCookieThatIsAPath(): void
+    {
+        // The language becomes part of the path of a translation file. This value leads to the
+        // Spanish file, so the page would be in Spanish if the cookie were used as it is.
+        $response = $this->withUnencryptedCookie('language', '../lang/es')->get('/_test/runtime-exception');
+
+        $response->assertStatus(500);
+        $response->assertSee(trans('errors.unexpectedError', [], 'en'));
+        $response->assertDontSee(trans('errors.unexpectedError', [], 'es'));
+    }
+
+    public function testPageFallsBackToThePortalLanguageWhenTheDatabaseIsUnavailable(): void
     {
         // A logged-in customer's saved language is read from the database, which may be
         // the very thing that is broken when this page is shown.
-        config([
-            'database.connections.sqlite.database' => '/nonexistent/database.sqlite',
-            'app.locale' => 'es',
-        ]);
-
-        Route::middleware(['web', 'language'])->get('/_test/database-down', function () {
-            return 'ok';
-        });
+        app()->setLocale('es');
+        $this->takeDatabaseDown();
 
         $response = $this->withSession(['user' => (object) ['username' => 'someone']])
             ->get('/_test/database-down');
 
         $response->assertStatus(500);
-        $response->assertSee(trans('errors.unexpectedError', [], 'en'));
-        $response->assertDontSee(trans('errors.unexpectedError', [], 'es'));
+        $response->assertSee(trans('errors.unexpectedError', [], 'es'));
+        $response->assertDontSee(trans('errors.unexpectedError', [], 'en'));
         $response->assertDontSee('database.sqlite');
     }
 
     public function testPageUsesTheCookieLanguageWhenTheDatabaseIsUnavailable(): void
     {
-        config(['database.connections.sqlite.database' => '/nonexistent/database.sqlite']);
-
-        Route::middleware(['web', 'language'])->get('/_test/database-down', function () {
-            return 'ok';
-        });
+        $this->takeDatabaseDown();
 
         $response = $this->withSession(['user' => (object) ['username' => 'someone']])
             ->withCookie('language', 'es')
@@ -122,5 +133,20 @@ class ServerErrorPageTest extends TestCase
 
         $response->assertStatus(500);
         $response->assertSee(trans('errors.unexpectedError', [], 'en'));
+    }
+
+    /**
+     * Point the database at a file that does not exist and close the open connection, so the
+     * next query fails as it does when the database is down. The route reads the customer's
+     * saved language in its middleware.
+     */
+    private function takeDatabaseDown(): void
+    {
+        config(['database.connections.sqlite.database' => '/nonexistent/database.sqlite']);
+        DB::purge('sqlite');
+
+        Route::middleware(['web', 'language'])->get('/_test/database-down', function () {
+            return 'ok';
+        });
     }
 }

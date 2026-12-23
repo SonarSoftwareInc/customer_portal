@@ -107,6 +107,18 @@ describe('language of a page', function () {
             ->assertViewHas('language', 'en');
     });
 
+    it('ignores a language cookie the portal has no translation for', function (string $cookie) {
+        $this->withCookie('language', $cookie)
+            ->get('/')
+            ->assertOk()
+            ->assertViewHas('language', 'en')
+            ->assertSee(trans('root.username', [], 'en'));
+    })->with([
+        'a language without a translation' => 'de',
+        'a language in upper case' => 'EN',
+        'a path to a translation' => '../lang/es',
+    ]);
+
     it('shows a page after the language was changed in the new language', function () {
         $cookie = $this->postJson('/language', ['language' => 'es'])->getCookie('language');
 
