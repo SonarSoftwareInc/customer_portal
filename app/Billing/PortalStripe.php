@@ -24,7 +24,7 @@ class PortalStripe
             'customer' => $customer->id,
             // The portal only collects cards. Without this, Stripe API versions from
             // 2023-08-16 on offer every payment method enabled in the Stripe dashboard.
-            'payment_method_types' => ['card'],
+            'allowed_payment_method_types' => ['card'],
         ]);
 
         return $intent->client_secret;
