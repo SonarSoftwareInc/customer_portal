@@ -68,7 +68,8 @@ describe('validation', function () {
 
 describe('with a saved payment method', function () {
     it('charges the chosen method for the entered amount and returns to the billing page', function (string $choice, int $methodId) {
-        sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
+        sonar()->respondWith('GET', PAYMENTS_SONAR_PAYMENT_METHODS, [paymentsCard(), paymentsBankAccount()])
+            ->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
 
         $this->withSession(customerSession())
             ->from(PAYMENTS_PAGE)
@@ -167,14 +168,36 @@ describe('with a saved payment method', function () {
             ->and(sonar()->requestsTo('GET', PAYMENTS_SONAR_PAYMENT_METHODS))->toHaveCount(2);
     });
 
-    it('does not ask Sonar which methods the customer has before charging one', function () {
+    it('does not charge a payment method that is not on the account', function (string $choice) {
+        // If the portal did send the payment, Sonar would accept it.
         sonar()->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
 
         $this->withSession(customerSession())
-            ->post(PAYMENTS_PAGE, ['payment_method' => '6001_credit_card', 'amount' => '54.99'])
-            ->assertRedirect(paymentsBillingPage());
+            ->from(PAYMENTS_PAGE)
+            ->post(PAYMENTS_PAGE, ['payment_method' => $choice, 'amount' => '54.99'])
+            ->assertRedirect(PAYMENTS_PAGE)
+            ->assertSessionMissing('success')
+            ->assertSessionHasInput('amount', '54.99');
 
-        expect(sonar()->requestsBeyondContact())->toHaveCount(1);
+        expect(paymentsErrors())->toBe([__('errors.paymentMethodNotFound')])
+            ->and(paymentsSonarWrites())->toBe([]);
+    })->with([
+        'another id' => ['6999_credit_card'],
+        'not a number' => ['abc'],
+    ]);
+
+    it('tells the customer to try another method when Sonar cannot list the account\'s payment methods', function () {
+        sonar()->failWith('GET', PAYMENTS_SONAR_PAYMENT_METHODS, 500, 'Internal detail about the account')
+            ->respondWith('POST', PAYMENTS_SONAR_PAYMENT, ['success' => true]);
+
+        $this->withSession(customerSession())
+            ->from(PAYMENTS_PAGE)
+            ->post(PAYMENTS_PAGE, ['payment_method' => '6001_credit_card', 'amount' => '54.99'])
+            ->assertRedirect(PAYMENTS_PAGE)
+            ->assertSessionMissing('success');
+
+        expect(paymentsErrors())->toBe([__('billing.paymentFailedTryAnother')])
+            ->and(paymentsSonarWrites())->toBe([]);
     });
 });
 
