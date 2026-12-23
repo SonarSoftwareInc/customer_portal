@@ -109,11 +109,19 @@ class BillingController extends Controller
     public function getInvoicePdf($invoiceID): mixed
     {
         try {
-            $data = $this->accountBillingController->getInvoicePdf(get_user()->account_id, $invoiceID);
+            $isOnAccount = $this->isInvoiceOnAccount($invoiceID);
+            $data = $isOnAccount
+                ? $this->accountBillingController->getInvoicePdf(get_user()->account_id, $invoiceID)
+                : null;
         } catch (Exception $e) {
             Log::error($e->getMessage());
 
             return redirect()->back()->withErrors(utrans('errors.failedToDownloadInvoice'));
+        }
+
+        // Outside the try, which would turn the 404 into a redirect.
+        if (! $isOnAccount) {
+            abort(404);
         }
 
         return response()->make(base64_decode($data->base64), 200, [
@@ -637,6 +645,42 @@ class BillingController extends Controller
         }
 
         return Cache::tags('billing.invoices')->get(get_user()->account_id);
+    }
+
+    /**
+     * Whether an invoice is one the portal lists for this account: on the
+     * billing page, or as outstanding on the make payment page.
+     */
+    private function isInvoiceOnAccount($invoiceID): bool
+    {
+        if (! ctype_digit((string) $invoiceID)) {
+            return false;
+        }
+
+        $accountId = get_user()->account_id;
+        $listsWereCached = Cache::tags('billing.invoices')->has($accountId)
+            || Cache::tags('billing.outstanding_invoices')->has($accountId);
+
+        if ($this->isInvoiceListed((int) $invoiceID)) {
+            return true;
+        }
+
+        if (! $listsWereCached) {
+            return false;
+        }
+
+        // An invoice issued since the lists were cached is not in them yet.
+        Cache::tags('billing.invoices')->forget($accountId);
+        Cache::tags('billing.outstanding_invoices')->forget($accountId);
+
+        return $this->isInvoiceListed((int) $invoiceID);
+    }
+
+    private function isInvoiceListed(int $invoiceID): bool
+    {
+        $isListed = fn ($invoices) => collect($invoices)->contains(fn ($invoice) => (int) $invoice->id === $invoiceID);
+
+        return $isListed($this->getInvoices()) || $isListed($this->getOutstandingAccountInvoices());
     }
 
     /**
