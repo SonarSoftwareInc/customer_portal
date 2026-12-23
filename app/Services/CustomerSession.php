@@ -102,6 +102,8 @@ class CustomerSession
     public function end(): void
     {
         $this->session->invalidate();
+        // RedirectIfAuthenticated goes on to show a form in this same request.
+        $this->session->regenerateToken();
     }
 
     private function expectedEmailKey(): string

@@ -249,6 +249,8 @@ class AuthenticationController extends Controller
                 $request->input('password')
             );
         } catch (Exception $e) {
+            CredentialChange::recordUnlessRefused($creationToken->contact_id, $e);
+
             return redirect()->back()->withErrors($e->getMessage())->withInput($request->except(['password', 'password_confirmation']));
         }
 
@@ -415,6 +417,13 @@ class AuthenticationController extends Controller
             $contactController->updateContactPassword($contact, $request->input('password'));
         } catch (Exception $e) {
             Log::error($e);
+
+            if (CredentialChange::recordUnlessRefused($passwordReset->contact_id, $e)) {
+                return redirect()
+                    ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+                    ->withErrors(utrans('errors.unexpectedError', [], $request));
+            }
+
             return redirect()->back()->withErrors(utrans('errors.failedToResetPassword', [], $request));
         }
 

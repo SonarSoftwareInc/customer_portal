@@ -73,3 +73,15 @@ it('lets the customer carry on without logging in again once Sonar is back', fun
 
     $this->get('/portal/billing')->assertOk();
 });
+
+it('tells the customer their request failed when Sonar is back before the login page opens', function () {
+    Exceptions::fake();
+    $this->withSession(customerSession())
+        ->patch('/portal/profile', ['name' => 'Ada Lovelace', 'email_address' => 'ada@example.com'])
+        ->assertRedirect('/');
+
+    putenv('SONAR_URL='.$this->sonarUrl);
+
+    $this->get('/')->assertRedirect('/portal/billing');
+    $this->get('/portal/billing')->assertOk()->assertSee(__('errors.unexpectedError'));
+});

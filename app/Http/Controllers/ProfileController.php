@@ -137,6 +137,16 @@ class ProfileController extends Controller
         try {
             $contactController->updateContactPassword($contact, $request->input('new_password'));
         } catch (Exception $e) {
+            if (CredentialChange::recordUnlessRefused(get_user()->contact_id, $e)) {
+                Log::error($e);
+                $message = utrans('errors.unexpectedError', [], $request);
+                (new CustomerSession($request->session()))->end();
+
+                return redirect()
+                    ->action([\App\Http\Controllers\AuthenticationController::class, 'index'])
+                    ->withErrors($message);
+            }
+
             return redirect()->back()->withErrors($e->getMessage());
         }
 

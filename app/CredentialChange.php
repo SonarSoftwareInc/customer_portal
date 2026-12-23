@@ -5,6 +5,8 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use Throwable;
 
 /**
@@ -44,6 +46,26 @@ class CredentialChange extends Model
             report($e);
             rescue(fn () => Cache::forever(self::deferredKey($contactId), true));
         }
+    }
+
+    /**
+     * Record a change that failed, unless Sonar refused it. When the answer was lost, Sonar may have made the change.
+     *
+     * @return bool whether Sonar may have made it
+     */
+    public static function recordUnlessRefused(int $contactId, Throwable $failure): bool
+    {
+        // The framework throws these two with the reason Sonar gave, or with a message of its own that starts like this.
+        $refused = ($failure instanceof ApiException || $failure instanceof InvalidArgumentException)
+            && ! str_starts_with($failure->getMessage(), 'The Sonar API ');
+
+        if ($refused) {
+            return false;
+        }
+
+        static::recordOrDefer($contactId);
+
+        return true;
     }
 
     /**

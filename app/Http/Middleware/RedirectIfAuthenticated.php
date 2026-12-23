@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\CustomerSession;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,6 +21,9 @@ class RedirectIfAuthenticated
         if ($session->isOpen()) {
             try {
                 if ($session->isCurrent()) {
+                    // PortalAuth may have sent the customer here with an error that no page has shown yet.
+                    Session::reflash();
+
                     return redirect('/portal/billing');
                 }
 

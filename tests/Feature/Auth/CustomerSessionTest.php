@@ -204,6 +204,68 @@ it('keeps the settings page unlocked when a guest opens a customer page', functi
     $this->get('/settings')->assertOk()->assertSee('name="isp_name"', false);
 });
 
+it('lets a customer whose session has ended log in from the first page they open', function (string $page) {
+    authContactInSonar(['username' => 'someone.new']);
+
+    $html = $this->withSession(customerSession())->get($page)->assertOk()->getContent();
+
+    expect(session()->token())->toBeString()->not->toBeEmpty()
+        ->and($html)->toContain('name="_token" value="'.session()->token().'"');
+})->with(['/', '/reset', '/register']);
+
+describe('a change that Sonar received but whose answer was lost', function () {
+    it('logs out every browser when it was made on the profile page', function (int $status) {
+        sonar()->loseAnswersFrom('PATCH', authContactPath(), $status);
+        $reset = authEmailedReset();
+
+        $this->withSession(customerSession());
+        authChangePasswordOnProfile($this)
+            ->assertRedirect('/')
+            ->assertSessionMissing(['authenticated', 'user', 'success']);
+        expect(authFlashedErrors())->toBe([trans('errors.unexpectedError')])
+            ->and(PasswordReset::find($reset->id))->toBeNull();
+        sonar()->reset();
+
+        $this->withSession(customerSession());
+        authExpectLoggedOut($this);
+    })->with([504, 200]);
+
+    it('logs out every browser when it was made with an emailed reset link', function (int $status) {
+        sonar()->loseAnswersFrom('PATCH', authContactPath(), $status);
+        $this->post('/reset/'.authEmailedReset()->token, [
+            'email' => 'ada@example.com',
+            'password' => AUTH_NEW_PASSWORD,
+            'password_confirmation' => AUTH_NEW_PASSWORD,
+        ])->assertRedirect('/')->assertSessionMissing('success');
+        expect(authFlashedErrors())->toBe([trans('errors.unexpectedError')]);
+        sonar()->reset();
+
+        $this->withSession(customerSession());
+        authExpectLoggedOut($this);
+    })->with([504, 200]);
+
+    it('logs out every browser when it created the login', function (int $status) {
+        sonar()->loseAnswersFrom('PATCH', authContactPath(), $status);
+        authContactInSonar(['username' => null]);
+        $token = CreationToken::create([
+            'token' => 'creation-token-0123456789abcdefgh',
+            'email' => 'ada@example.com',
+            'account_id' => SonarApi::ACCOUNT_ID,
+            'contact_id' => SonarApi::CONTACT_ID,
+        ]);
+        $this->post("/create/{$token->token}", [
+            'email' => 'ada@example.com',
+            'username' => SonarApi::USERNAME,
+            'password' => AUTH_NEW_PASSWORD,
+            'password_confirmation' => AUTH_NEW_PASSWORD,
+        ])->assertSessionMissing('success');
+        sonar()->reset();
+
+        $this->withSession(customerSession());
+        authExpectLoggedOut($this);
+    })->with([504, 200]);
+});
+
 describe('a change that cannot be recorded', function () {
     beforeEach(function () {
         Exceptions::fake();

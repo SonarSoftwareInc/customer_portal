@@ -74,6 +74,14 @@ class SonarApi
         return $this;
     }
 
+    /** Let an endpoint receive requests while the portal gets a proxy's page instead of Sonar's answer. */
+    public function loseAnswersFrom(string $method, string $path, int $status = 504): self
+    {
+        $this->http->post('/__stub/override', ['json' => ['method' => $method, 'path' => $path, 'status' => $status, 'lost' => true]]);
+
+        return $this;
+    }
+
     /**
      * Every request the portal has sent to Sonar in this test, oldest first.
      *
