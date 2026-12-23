@@ -135,16 +135,45 @@ it('also redacts daily log files', function () {
         ->and(loggedPaymentResults('laravel-2026-12-12.log')[0]['response_message'])->toBe('[redacted]');
 });
 
-it('fails and leaves the log as it was when it cannot write the redacted copy', function () {
+it('redacts the other logs and fails when one cannot be redacted', function () {
+    File::ensureDirectoryExists(storage_path('logs/laravel-2026-12-11.log'));
     writePaymentLog('info', json_encode((object) loggedPaymentResult()));
-    $before = File::get(storage_path('logs/laravel.log'));
-    File::ensureDirectoryExists(storage_path('logs/laravel.log.redacting'));
 
     $this->artisan('sonar:redactpaymentlogs')
-        ->expectsOutputToContain('Could not redact the payment responses in laravel.log')
+        ->expectsOutputToContain('Could not redact the payment responses in laravel-2026-12-11.log')
         ->assertFailed();
 
-    expect(File::get(storage_path('logs/laravel.log')))->toBe($before);
+    expect(loggedPaymentResults()[0]['response_message'])->toBe('[redacted]');
+});
+
+it('keeps the same file, so entries logged while it runs are not lost', function () {
+    writePaymentLog('info', json_encode((object) loggedPaymentResult()));
+    $path = storage_path('logs/laravel.log');
+    $portal = fopen($path, 'a');
+    $inode = fileinode($path);
+    $size = filesize($path);
+
+    $this->artisan('sonar:redactpaymentlogs')->assertSuccessful();
+    fwrite($portal, "logged by a request that was already running\n");
+    fclose($portal);
+    clearstatcache();
+
+    expect(fileinode($path))->toBe($inode)
+        ->and(filesize($path))->toBe($size + strlen("logged by a request that was already running\n"))
+        ->and(loggedPaymentResults()[0]['response_message'])->toBe('[redacted]')
+        ->and(File::get($path))->toEndWith("logged by a request that was already running\n");
+});
+
+it('redacts a response shorter than the redaction text', function () {
+    writePaymentLog('info', json_encode((object) loggedPaymentResult(['response_message' => 'Jo Li'])));
+    writePaymentLog('info', json_encode((object) loggedPaymentResult(['id' => 43])));
+
+    $this->artisan('sonar:redactpaymentlogs')
+        ->expectsOutput('Redacted 2 logged payment responses.')
+        ->assertSuccessful();
+
+    expect(array_column(loggedPaymentResults(), 'response_message'))->toBe(['*****', '[redacted]']);
+    $this->artisan('sonar:redactpaymentlogs')->expectsOutput('Redacted 0 logged payment responses.');
 });
 
 it('succeeds when there are no logs', function () {

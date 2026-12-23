@@ -32,54 +32,67 @@ class RedactPaymentLogs extends Command
     public function handle(): int
     {
         $redacted = 0;
+        $failed = false;
         foreach (glob(storage_path('logs/laravel*.log')) ?: [] as $path) {
             try {
                 $redacted += $this->redact($path);
             } catch (Throwable $e) {
                 $this->error('Could not redact the payment responses in '.basename($path).': '.$e->getMessage());
-
-                return self::FAILURE;
+                $failed = true;
             }
         }
 
         $this->info('Redacted '.$redacted.' logged payment responses.');
 
-        return self::SUCCESS;
+        return $failed ? self::FAILURE : self::SUCCESS;
     }
 
+    /**
+     * Overwrites each response in place, at its original length. The portal can be
+     * logging meanwhile, and replacing the file would lose those entries and could
+     * change the file's owner.
+     */
     private function redact(string $path): int
     {
-        $redactedPath = $path.'.redacting';
-        $source = fopen($path, 'r');
-        $target = fopen($redactedPath, 'w');
+        $log = fopen($path, 'r+');
         $redacted = 0;
 
         try {
-            while (($line = fgets($source)) !== false) {
+            $lineStart = 0;
+            while (($line = fgets($log)) !== false) {
+                $lineEnd = $lineStart + strlen($line);
                 $redactedLine = preg_match(self::PAYMENT_RESULT, $line)
-                    ? preg_replace(self::RESPONSE_MESSAGE, '"response_message":"[redacted]"', $line)
+                    ? preg_replace_callback(self::RESPONSE_MESSAGE, fn (array $match) => $this->mask($match[0]), $line)
                     : $line;
                 if ($redactedLine === null || preg_last_error() !== PREG_NO_ERROR) {
                     throw new RuntimeException(preg_last_error_msg());
                 }
                 if ($redactedLine !== $line) {
+                    fseek($log, $lineStart);
+                    fwrite($log, $redactedLine);
+                    fseek($log, $lineEnd);
                     $redacted++;
                 }
-                fwrite($target, $redactedLine);
-            }
-            fclose($source);
-            fclose($target);
-
-            if ($redacted > 0) {
-                chmod($redactedPath, fileperms($path) & 0777);
-                rename($redactedPath, $path);
+                $lineStart = $lineEnd;
             }
         } finally {
-            if (file_exists($redactedPath)) {
-                unlink($redactedPath);
-            }
+            fclose($log);
         }
 
         return $redacted;
+    }
+
+    /**
+     * Pads with spaces after the value, which JSON ignores. A response too short
+     * to hold "[redacted]" becomes asterisks.
+     */
+    private function mask(string $response): string
+    {
+        $length = strlen($response);
+        $masked = '"response_message":"[redacted]"';
+
+        return $length >= strlen($masked)
+            ? str_pad($masked, $length)
+            : '"response_message":"'.str_repeat('*', $length - strlen('"response_message":""')).'"';
     }
 }
