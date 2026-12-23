@@ -58,7 +58,7 @@ final class FakeStripeClient implements ClientInterface
         ));
     }
 
-    public function request($method, $absUrl, $headers, $params, $hasFile)
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
     {
         $path = (string) parse_url($absUrl, PHP_URL_PATH);
         $this->requests[] = ['method' => strtolower($method), 'path' => $path, 'headers' => $headers, 'params' => $params];

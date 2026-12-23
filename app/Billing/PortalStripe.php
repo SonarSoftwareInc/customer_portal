@@ -22,6 +22,9 @@ class PortalStripe
 
         $intent = Stripe\SetupIntent::create([
             'customer' => $customer->id,
+            // The portal only collects cards. Without this, Stripe API versions from
+            // 2023-08-16 on offer every payment method enabled in the Stripe dashboard.
+            'allowed_payment_method_types' => ['card'],
         ]);
 
         return $intent->client_secret;

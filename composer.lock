@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3b499343765e2f99c19229d3d2f413f3",
+    "content-hash": "f88b0acf2e88f0c066aa9732183aa12a",
     "packages": [
         {
             "name": "bjeavons/zxcvbn-php",
@@ -640,29 +640,29 @@
         },
         {
             "name": "gocardless/gocardless-pro",
-            "version": "4.28.0",
+            "version": "8.27.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/gocardless/gocardless-pro-php.git",
-                "reference": "d843a4a94cbe20ab5c0533eb805c48a87600abdf"
+                "reference": "c360f6151a7ae9d82acbe39e30c731f365dfe47c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/gocardless/gocardless-pro-php/zipball/d843a4a94cbe20ab5c0533eb805c48a87600abdf",
-                "reference": "d843a4a94cbe20ab5c0533eb805c48a87600abdf",
+                "url": "https://api.github.com/repos/gocardless/gocardless-pro-php/zipball/c360f6151a7ae9d82acbe39e30c731f365dfe47c",
+                "reference": "c360f6151a7ae9d82acbe39e30c731f365dfe47c",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-json": "*",
                 "ext-mbstring": "*",
-                "guzzlehttp/guzzle": "^6.0 | ^7.0",
-                "php": ">=5.6"
+                "guzzlehttp/guzzle": "^7.4|^8.0",
+                "php": ">=8.2"
             },
             "require-dev": {
-                "php-coveralls/php-coveralls": "^2.2",
-                "phpunit/phpunit": "^7.5",
-                "squizlabs/php_codesniffer": "^3.5"
+                "phpstan/phpstan": "^2.3.6",
+                "phpunit/phpunit": "^9.6.39",
+                "squizlabs/php_codesniffer": "^4.0.4"
             },
             "type": "library",
             "autoload": {
@@ -680,7 +680,7 @@
                     "homepage": "https://github.com/gocardless/gocardless-pro-php/contributors"
                 }
             ],
-            "description": "GoCardless Pro PHP Client Library",
+            "description": "GoCardless PHP Client Library",
             "homepage": "https://gocardless.com/",
             "keywords": [
                 "api",
@@ -689,9 +689,9 @@
             ],
             "support": {
                 "issues": "https://github.com/gocardless/gocardless-pro-php/issues",
-                "source": "https://github.com/gocardless/gocardless-pro-php/tree/v4.28.0"
+                "source": "https://github.com/gocardless/gocardless-pro-php/tree/v8.27.0"
             },
-            "time": "2023-04-11T17:13:38+00:00"
+            "time": "2026-12-21T17:34:50+00:00"
         },
         {
             "name": "graham-campbell/result-type",
@@ -1693,8 +1693,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T01:44:06+00:00",
-            "published-time": "2026-12-22T01:50:10+00:00"
+            "time": "2026-12-22T01:44:06+00:00"
         },
         {
             "name": "league/config",
@@ -4482,29 +4481,29 @@
         },
         {
             "name": "stripe/stripe-php",
-            "version": "v7.128.1",
+            "version": "v24.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stripe/stripe-php.git",
-                "reference": "a8d8d526461c32e32b02f27413658f3e9b5d9c6c"
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/a8d8d526461c32e32b02f27413658f3e9b5d9c6c",
-                "reference": "a8d8d526461c32e32b02f27413658f3e9b5d9c6c",
+                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/de33b89b68a161a0792323fe369f1eb6a33a8568",
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-json": "*",
                 "ext-mbstring": "*",
-                "php": ">=5.6.0"
+                "php": ">=7.4.0"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "3.5.0",
+                "friendsofphp/php-cs-fixer": "3.94.0",
                 "phpstan/phpstan": "^1.2",
-                "phpunit/phpunit": "^5.7 || ^9.0",
-                "squizlabs/php_codesniffer": "^3.3"
+                "phpunit/phpunit": "^8.0 || ^9.0",
+                "symfony/var-dumper": "^5.4 || ^6.4 || ^7.4 || ^8.0"
             },
             "type": "library",
             "extra": {
@@ -4513,6 +4512,9 @@
                 }
             },
             "autoload": {
+                "files": [
+                    "lib/version_check.php"
+                ],
                 "psr-4": {
                     "Stripe\\": "lib/"
                 }
@@ -4536,9 +4538,9 @@
             ],
             "support": {
                 "issues": "https://github.com/stripe/stripe-php/issues",
-                "source": "https://github.com/stripe/stripe-php/tree/v7.128.1"
+                "source": "https://github.com/stripe/stripe-php/tree/v24.0.0"
             },
-            "time": "2026-10-27T18:17:17+00:00"
+            "time": "2026-12-17T20:04:04+00:00"
         },
         {
             "name": "symfony/clock",
@@ -11694,5 +11696,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

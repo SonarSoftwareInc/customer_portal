@@ -307,7 +307,7 @@ describe('with Stripe enabled', function () {
 
         expect($this->stripe->requestsTo('POST', '/v1/customers'))->toHaveCount(1)
             ->and($setupIntents)->toHaveCount(1)
-            ->and($setupIntents[0]['params'])->toBe(['customer' => 'cus_123'])
+            ->and($setupIntents[0]['params'])->toBe(['customer' => 'cus_123', 'allowed_payment_method_types' => ['card']])
             ->and($setupIntents[0]['headers'])->toContain('Authorization: Bearer sk_test_private');
     });
 
