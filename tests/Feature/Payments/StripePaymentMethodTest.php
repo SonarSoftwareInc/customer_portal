@@ -150,7 +150,7 @@ it('returns 404 when another account signs in after the card form was opened', f
     $this->stripe->respondWith('GET', '/v1/payment_methods/pm_456', paymentsStripePaymentMethod());
     paymentsOpenStripeCardForm($this);
 
-    $this->withSession(customerSession(['account_id' => 2002]))
+    $this->withSession(otherCustomerSession(['account_id' => 2002]))
         ->get('/portal/billing/stripe/pm_456')
         ->assertNotFound();
 });
