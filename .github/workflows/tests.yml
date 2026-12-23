@@ -47,7 +47,7 @@ jobs:
           node-version: 22
 
       - name: Install backend dependencies.
-        uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 4.0.0
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
       - name: Run Pest.
         run: vendor/bin/pest --coverage
@@ -72,7 +72,7 @@ jobs:
 
       # Without dev packages, like the production image.
       - name: Install backend dependencies.
-        uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 4.0.0
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
         with:
           composer-options: --no-dev
 
