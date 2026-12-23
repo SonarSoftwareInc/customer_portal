@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\CredentialChange;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\PasswordPolicy;
 use App\SystemSetting;
 use App\Services\ContactService;
+use App\Services\CustomerSession;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -86,7 +88,7 @@ class ProfileController extends Controller
 
         $contactController = new ContactController();
         try {
-            $contactController->updateContact($contact);
+            $updated = $contactController->updateContact($contact);
         } catch (Exception $e) {
             Log::error($e);
             return redirect()
@@ -96,6 +98,10 @@ class ProfileController extends Controller
         }
 
         $this->clearProfileCache();
+
+        // Sonar may store the address differently from how it was typed.
+        (new CustomerSession($request->session()))
+            ->updateEmailAddress($updated->email_address ?? $contact->getEmailAddress());
 
         return redirect()
             ->action([\App\Http\Controllers\ProfileController::class, 'show'])
@@ -129,6 +135,9 @@ class ProfileController extends Controller
         } catch (Exception $e) {
             return redirect()->back()->withErrors($e->getMessage());
         }
+
+        (new CustomerSession($request->session()))
+            ->continueAfter(CredentialChange::record(get_user()->contact_id));
 
         return redirect()
             ->action([\App\Http\Controllers\ProfileController::class, 'show'])

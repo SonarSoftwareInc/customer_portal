@@ -209,6 +209,17 @@ describe('when the password cannot be reset', function () {
             ->and(PasswordReset::count())->toBe(1);
     });
 
+    it('rejects a link sent to an address the contact no longer has', function (?string $emailAddress) {
+        authContactInSonar(['email_address' => $emailAddress]);
+        $reset = authPasswordReset();
+
+        authChoosePassword($this, $reset->token)->assertRedirect('/reset');
+
+        expect(authFlashedErrors())->toBe([trans('errors.invalidToken')])
+            ->and(authPasswordUpdateCount())->toBe(0)
+            ->and(PasswordReset::count())->toBe(0);
+    })->with(['another address' => ['ada.new@example.com'], 'no address' => [null]]);
+
     it('says the reset failed when Sonar refuses the new password, and keeps the token', function () {
         sonar()->failWith('PATCH', authContactPath(), 422, 'The password is not acceptable.');
         $reset = authPasswordReset();
@@ -265,13 +276,17 @@ describe('new password throttling', function () {
 
     it('does not lock other links or other client addresses', function () {
         $locked = authPasswordReset();
-        $other = authPasswordReset(['token' => 'another-reset-token-0123456789abc']);
+        $other = authPasswordReset([
+            'token' => 'another-reset-token-0123456789abc',
+            'contact_id' => 2002,
+            'email' => 'e2e-registrant@sonar.software',
+        ]);
 
         for ($attempt = 0; $attempt < 6; $attempt++) {
             authChoosePassword($this, $locked->token, ['email' => "guess$attempt@example.com"]);
         }
 
-        authChoosePassword($this, $other->token)->assertRedirect('/');
+        authChoosePassword($this, $other->token, ['email' => $other->email])->assertRedirect('/');
         authChoosePassword($this, $locked->token, [], '203.0.113.8')->assertRedirect('/');
     });
 

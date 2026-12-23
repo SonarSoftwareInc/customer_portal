@@ -26,7 +26,7 @@ it('redirects guests away from authenticated pages', function (string $uri) {
 ]);
 
 it('sends an authenticated session away from the login page', function () {
-    $this->withSession(['authenticated' => true])
+    $this->withSession(customerSession())
         ->get('/')
         ->assertRedirect();
 });

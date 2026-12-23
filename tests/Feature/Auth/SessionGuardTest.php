@@ -53,7 +53,7 @@ describe('pages for guests', function () {
             ->call($method, $uri, ['email' => 'ada@example.com', 'username' => 'ada', 'password' => 'whatever-123'])
             ->assertRedirect('/portal/billing');
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     })->with([
         ['GET', '/'],
         ['POST', '/'],

@@ -72,7 +72,28 @@ function customerSession(array $user = []): array
             'contact_name' => 'Ada Example',
             'email_address' => 'ada@example.com',
         ], $user),
+        'credential_change_id' => 0,
     ];
+}
+
+/**
+ * The session of a customer other than the default one, whose contact the fake Sonar API then also knows.
+ */
+function otherCustomerSession(array $user): array
+{
+    $session = customerSession($user);
+    $user = $session['user'];
+
+    sonar()->respondWith('GET', "/accounts/{$user->account_id}/contacts/{$user->contact_id}", [
+        'id' => $user->contact_id,
+        'name' => $user->contact_name,
+        'role' => null,
+        'email_address' => $user->email_address,
+        'username' => $user->username,
+        'phone_numbers' => [],
+    ]);
+
+    return $session;
 }
 
 /**

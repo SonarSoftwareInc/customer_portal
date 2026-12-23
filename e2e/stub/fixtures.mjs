@@ -35,6 +35,7 @@ export const contact = {
     name: 'Ada Example',
     role: 'Account holder',
     email_address: 'ada@example.com',
+    username: customer.username,
     phone_numbers: {
         mobile: { number: '5555550100', extension: null },
     },
@@ -174,6 +175,7 @@ export const registrantContact = {
     name: 'Grace Example',
     role: 'Authorized user',
     email_address: REGISTRANT_EMAIL,
+    username: null,
     phone_numbers: {},
 }
 

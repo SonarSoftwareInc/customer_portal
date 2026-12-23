@@ -5,6 +5,7 @@ namespace App\Services;
 use Carbon\Carbon;
 use SonarSoftware\CustomerPortalFramework\Controllers\ContactController;
 use SonarSoftware\CustomerPortalFramework\Exceptions\ApiException;
+use SonarSoftware\CustomerPortalFramework\Helpers\HttpHelper;
 use SonarSoftware\CustomerPortalFramework\Models\Contact;
 use Illuminate\Support\Facades\Cache;
 
@@ -24,5 +25,15 @@ class ContactService
     }
 
     return Cache::tags('profile.details')->get(get_user()->contact_id);
+  }
+
+  /**
+   * A contact as Sonar has it now, never cached. Unlike the framework's Contact it includes the portal username.
+   *
+   * @throws ApiException
+   */
+  public function fetch(int $accountId, int $contactId): object
+  {
+    return (object) (new HttpHelper())->get("accounts/$accountId/contacts/$contactId");
   }
 }

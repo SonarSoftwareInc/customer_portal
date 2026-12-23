@@ -28,6 +28,8 @@ class ProfileEmailValidationTest extends TestCase
         config(['database.connections.sqlite.database' => ':memory:']);
         $this->artisan('migrate');
 
+        $this->startSonar();
+
         // A cached contact is used as is, so the profile is not fetched from Sonar.
         Cache::tags('profile.details')->put(self::CONTACT_ID, new Contact([
             'contact_id' => self::CONTACT_ID,
@@ -72,8 +74,6 @@ class ProfileEmailValidationTest extends TestCase
     #[DataProvider('emailsSonarAccepts')]
     public function testAnEmailSonarAcceptsIsSaved(string $email): void
     {
-        $this->startSonar();
-
         $response = $this->submitProfile($email);
 
         $response->assertRedirect('/portal/profile');
@@ -115,7 +115,13 @@ class ProfileEmailValidationTest extends TestCase
         return $this
             ->withSession([
                 'authenticated' => true,
-                'user' => (object) ['username' => 'jane', 'contact_id' => self::CONTACT_ID, 'account_id' => 3],
+                'user' => (object) [
+                    'username' => 'jane',
+                    'contact_id' => self::CONTACT_ID,
+                    'account_id' => 3,
+                    'email_address' => 'old@example.com',
+                ],
+                'credential_change_id' => 0,
             ])
             ->from('/portal/profile')
             ->patch('/portal/profile', [
@@ -129,7 +135,7 @@ class ProfileEmailValidationTest extends TestCase
     }
 
     /**
-     * Run a local stand-in for the Sonar API that records the request it receives. The framework creates its own
+     * Run a local stand-in for the Sonar API that records the last request it receives and knows the contact. The framework creates its own
      * HTTP client, so there is nothing to fake inside the application.
      */
     private function startSonar(): void
@@ -143,7 +149,7 @@ class ProfileEmailValidationTest extends TestCase
                 'body' => json_decode(file_get_contents('php://input'), true),
             ]));
             header('Content-Type: application/json');
-            echo '{"data":{}}';
+            echo '{"data":{"username":"jane","email_address":"old@example.com"}}';
             PHP);
 
         $socket = stream_socket_server('tcp://127.0.0.1:0');

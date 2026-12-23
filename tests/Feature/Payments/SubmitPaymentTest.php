@@ -174,7 +174,7 @@ describe('with a saved payment method', function () {
             ->post(PAYMENTS_PAGE, ['payment_method' => '6001_credit_card', 'amount' => '54.99'])
             ->assertRedirect(paymentsBillingPage());
 
-        expect(sonar()->requests())->toHaveCount(1);
+        expect(sonar()->requestsBeyondContact())->toHaveCount(1);
     });
 });
 

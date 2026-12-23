@@ -97,6 +97,20 @@ class SonarApi
         ));
     }
 
+    /**
+     * requests() without the contact lookups, which every page of a logged in customer starts with to check that
+     * their session is still good.
+     *
+     * @return list<array{method: string, path: string, query: array<string, string>, body: mixed}>
+     */
+    public function requestsBeyondContact(): array
+    {
+        return array_values(array_filter(
+            $this->requests(),
+            fn (array $request) => $request['method'] !== 'GET' || ! preg_match('#^/accounts/\d+/contacts/\d+$#', $request['path'])
+        ));
+    }
+
     private function isRunning(): bool
     {
         try {

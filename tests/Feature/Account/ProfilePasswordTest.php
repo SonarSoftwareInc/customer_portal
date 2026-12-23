@@ -100,7 +100,7 @@ it('rejects an incomplete form before asking Sonar anything', function (array $i
         ->assertSessionHasErrors($field)
         ->assertSessionMissing('success');
 
-    expect(sonar()->requests())->toBeEmpty();
+    expect(sonar()->requestsBeyondContact())->toBeEmpty();
 })->with([
     'no current password' => [['current_password' => null], 'current_password'],
     'a current password that is not text' => [['current_password' => ['a']], 'current_password'],

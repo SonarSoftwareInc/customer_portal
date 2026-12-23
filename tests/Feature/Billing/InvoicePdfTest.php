@@ -24,7 +24,7 @@ it('only ever asks Sonar for an invoice of the logged in account', function () {
 
     $this->withSession(customerSession())->get('/portal/billing/invoices/9999')->assertOk();
 
-    $paths = array_column(sonar()->requests(), 'path');
+    $paths = array_column(sonar()->requestsBeyondContact(), 'path');
     expect($paths)->toBe([billingAccountPath('/invoices/9999/pdf')]);
 });
 

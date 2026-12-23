@@ -144,7 +144,7 @@ describe('starting a payment', function () {
     it('records nothing in Sonar until PayPal sends the customer back', function () {
         $this->withSession(customerSession())->post(PAYMENTS_PAGE, ['payment_method' => 'paypal', 'amount' => '25.50']);
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('validates the amount before talking to PayPal', function (mixed $amount) {
@@ -273,19 +273,19 @@ describe('completing a payment', function () {
             ->assertDontSee(__('billing.paypalSuccess'));
 
         expect($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([]);
+            ->and(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('does not let one customer complete a payment with another customer\'s token', function () {
         paymentsPayPalToken(accountId: 1001, token: 'token-of-ada');
 
-        $this->withSession(customerSession(['account_id' => 2002, 'contact_id' => 3003]))
+        $this->withSession(otherCustomerSession(['account_id' => 2002, 'contact_id' => 3003]))
             ->get(paymentsPayPalReturnUrl('token-of-ada', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
             ->assertOk()
             ->assertSee(__('errors.paypalTokenInvalid'));
 
         expect($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([])
+            ->and(sonar()->requestsBeyondContact())->toBe([])
             ->and(PaypalTemporaryToken::where('token', 'token-of-ada')->where('account_id', 1001)->exists())->toBeTrue();
     });
 
@@ -293,7 +293,7 @@ describe('completing a payment', function () {
         paymentsPayPalToken(accountId: 2002, token: 'token-of-grace');
         sonar()->respondWith('POST', '/accounts/2002/transactions/paypal_payments', ['success' => true]);
 
-        $this->withSession(customerSession(['account_id' => 2002, 'contact_id' => 3003]))
+        $this->withSession(otherCustomerSession(['account_id' => 2002, 'contact_id' => 3003]))
             ->get(paymentsPayPalReturnUrl('token-of-grace', 'complete', ['paymentId' => 'PAY-123', 'PayerID' => 'PAYER-456']))
             ->assertOk()
             ->assertSee(__('billing.paypalSuccess'));
@@ -311,7 +311,7 @@ describe('completing a payment', function () {
             ->assertSee(__('errors.missingPaypalInformation'));
 
         expect($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([])
+            ->and(sonar()->requestsBeyondContact())->toBe([])
             ->and(PaypalTemporaryToken::count())->toBe(0);
     })->with([
         'nothing' => [[]],
@@ -328,7 +328,7 @@ describe('completing a payment', function () {
             ->assertOk()
             ->assertSee(__('errors.paypalGenericError'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('applies nothing when the executed payment is not approved', function (string $state) {
@@ -342,7 +342,7 @@ describe('completing a payment', function () {
             ->assertOk()
             ->assertSee(__('errors.paymentNotApproved'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     })->with(['failed', 'created']);
 
     it('accepts the approved state in any letter case', function () {
@@ -399,7 +399,7 @@ describe('cancelling a payment', function () {
 
         expect(PaypalTemporaryToken::count())->toBe(0)
             ->and($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([]);
+            ->and(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('makes the token useless for completing the payment afterwards', function () {
@@ -411,13 +411,13 @@ describe('cancelling a payment', function () {
             ->assertOk()
             ->assertSee(__('errors.paypalTokenInvalid'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('does not let one customer cancel another customer\'s token', function () {
         paymentsPayPalToken(accountId: 1001, token: 'token-of-ada');
 
-        $this->withSession(customerSession(['account_id' => 2002, 'contact_id' => 3003]))
+        $this->withSession(otherCustomerSession(['account_id' => 2002, 'contact_id' => 3003]))
             ->get(paymentsPayPalReturnUrl('token-of-ada', 'cancel'))
             ->assertOk()
             ->assertSee(__('billing.paypalCancelled'));

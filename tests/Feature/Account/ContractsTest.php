@@ -131,7 +131,7 @@ describe('downloading a signed agreement', function () {
 
         expect($response->isSuccessful())->toBeFalse()
             ->and($response->getContent())->not->toContain('%PDF secret')
-            ->and(array_column(sonar()->requests(), 'path'))->toBe([ACCOUNT_CONTRACTS_PATH.'/8500/base64']);
+            ->and(array_column(sonar()->requestsBeyondContact(), 'path'))->toBe([ACCOUNT_CONTRACTS_PATH.'/8500/base64']);
     });
 
     it('answers "not found" for an agreement that cannot be downloaded', function (string $id) {
@@ -159,7 +159,7 @@ describe('when agreements are switched off', function () {
             ->assertRedirect('/portal/billing');
 
         expect(session('errors')->all())->toBe(['That section is disabled.'])
-            ->and(sonar()->requests())->toBeEmpty();
+            ->and(sonar()->requestsBeyondContact())->toBeEmpty();
     })->with([
         'the list' => ['/portal/agreements'],
         'a download' => ['/portal/agreements/8002'],
