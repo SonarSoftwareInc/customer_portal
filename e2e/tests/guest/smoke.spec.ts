@@ -35,7 +35,7 @@ test.describe('every guest page loads cleanly', () => {
         page,
         browserProblems,
     }) => {
-        // Known bug: the rich text editor for the login page message (TinyMCE)
+        // Known bug: the rich text editor for the login page message (HugeRTE)
         // draws part of its toolbar with a data: image, which the policy's
         // img-src 'self' blocks (app/Services/Csp/Policies/SonarCustomerPortalPolicy.php:23).
         await page.goto('/settings')

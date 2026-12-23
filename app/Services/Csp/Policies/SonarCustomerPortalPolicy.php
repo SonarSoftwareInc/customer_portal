@@ -11,7 +11,7 @@ use Spatie\Csp\Value;
 
 /**
  * The portal's Content-Security-Policy: everything from the portal itself,
- * plus what Stripe, PayPal, Google Fonts and TinyMCE need.
+ * plus what Stripe, PayPal, Google Fonts and the rich text editor (HugeRTE) need.
  */
 class SonarCustomerPortalPolicy implements Preset
 {
@@ -29,8 +29,8 @@ class SonarCustomerPortalPolicy implements Preset
             ->add(Directive::SCRIPT, Keyword::SELF)
             ->addNonce(Directive::SCRIPT)
             ->add(Directive::SCRIPT, 'js.stripe.com')
-            // No nonce for styles: a nonce would switch 'unsafe-inline' off, and TinyMCE
-            // needs it. See https://www.tiny.cloud/docs/tinymce/6/tinymce-and-csp/
+            // No nonce for styles: a nonce would switch 'unsafe-inline' off, and HugeRTE
+            // (a fork of TinyMCE 6) needs it. See https://www.tiny.cloud/docs/tinymce/6/tinymce-and-csp/
             ->add(Directive::STYLE, [
                 Keyword::SELF,
                 Scheme::DATA,

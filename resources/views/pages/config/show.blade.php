@@ -752,8 +752,7 @@
 <script src="/assets/libs/jquery-payment-plugin/jquery.payment.min.js"></script>
 <script src="/assets/libs/bootstrap-colorpicker-plugin/bootstrap-colorpicker.min.js"></script>
 <script src="/assets/js/pages/settings/settings.js"></script>
-<script src="/assets/libs/tinymce/tinymce.min.js"></script>
-<script src="/assets/libs/tinymce/jquery.tinymce.min.js"></script>
+<script src="/assets/libs/hugerte/hugerte.min.js"></script>
 
 <script @cspNonce>
    $(function() {
@@ -761,14 +760,15 @@
    })
    $(function() {
 
-      $('textarea#login_page_message').tinymce({
+      hugerte.init({
+         selector: 'textarea#login_page_message',
          height: 300,
          menubar: false,
-         plugins: [
-            'advlist autolink lists link anchor',
-            'searchreplace visualblocks code paste'
-         ],
-         toolbar: 'undo redo | formatselect | bold italic underline link | alignleft aligncenter alignright alignjustify | bullist numlist | removeformat'
+         skin: 'hugerte-5',
+         content_css: 'hugerte-5',
+         element_format: 'xhtml',
+         plugins: 'advlist autolink lists link anchor searchreplace visualblocks code',
+         toolbar: 'undo redo | blocks | bold italic underline link | alignleft aligncenter alignright alignjustify | bullist numlist | removeformat'
       });
 
       $('#primaryColor').colorpicker({

@@ -6,14 +6,10 @@
  */
 export const KNOWN_PROBLEMS: { pattern: RegExp; reason: string }[] = [
     {
-        pattern: /img-src blocked data .*tinymce|Loading the image 'data:image\/svg\+xml.*tinymce/,
+        pattern: /img-src blocked data on \/settings|Loading the image 'data:image\/svg\+xml.*\/settings\)/,
         reason:
-            'The rich text editor on /settings (TinyMCE) draws part of its toolbar with a data: image, which the ' +
+            'The rich text editor on /settings (HugeRTE) draws part of its toolbar with a data: image, which the ' +
             "Content Security Policy's img-src 'self' blocks.",
-    },
-    {
-        pattern: /Permissions policy violation: unload is not allowed.*tinymce/,
-        reason: 'The bundled TinyMCE registers an unload handler, which current Chromium no longer allows.',
     },
 ]
 
