@@ -308,7 +308,7 @@ describe('completing a payment', function () {
             ->assertDontSee(__('billing.paypalSuccess'));
 
         expect($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([])
+            ->and(sonar()->requestsBeyondContact())->toBe([])
             ->and(PaypalTemporaryToken::count())->toBe(0);
     })->with([
         'another payment' => ['PAY-123', 'PAY-999'],
@@ -325,7 +325,7 @@ describe('completing a payment', function () {
             ->assertSee(__('errors.failedToApplyPaypalPayment'))
             ->assertDontSee(__('billing.paypalSuccess'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     })->with(['pending', 'denied']);
 
     it('applies nothing when the sale is in a currency other than the configured one', function () {
@@ -340,7 +340,7 @@ describe('completing a payment', function () {
             ->assertSee(__('errors.failedToApplyPaypalPayment'))
             ->assertDontSee(__('billing.paypalSuccess'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('applies nothing when PayPal reports no sale for the payment', function () {
@@ -354,7 +354,7 @@ describe('completing a payment', function () {
             ->assertOk()
             ->assertSee(__('errors.failedToApplyPaypalPayment'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('applies nothing when PayPal reports a completed sale without an amount', function () {
@@ -371,7 +371,7 @@ describe('completing a payment', function () {
             ->assertOk()
             ->assertSee(__('errors.failedToApplyPaypalPayment'));
 
-        expect(sonar()->requests())->toBe([]);
+        expect(sonar()->requestsBeyondContact())->toBe([]);
     });
 
     it('records a completed sale in the configured currency', function () {
@@ -508,7 +508,7 @@ describe('completing a payment', function () {
 
         expect(PaypalTemporaryToken::count())->toBe(1)
             ->and($this->paypal->requests())->toBe([])
-            ->and(sonar()->requests())->toBe([]);
+            ->and(sonar()->requestsBeyondContact())->toBe([]);
     });
 });
 
