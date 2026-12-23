@@ -198,8 +198,8 @@ class PayPalController extends Controller
             return null;
         }
 
-        $currency = $amount->getCurrency();
-        if (! is_string($currency) || strcasecmp($currency, (string) $this->currency) !== 0) {
+        $currency = (string) $amount->getCurrency();
+        if ($currency === '' || strcasecmp($currency, (string) $this->currency) !== 0) {
             return null;
         }
 
