@@ -10,6 +10,7 @@ export class ProfilePage {
     readonly mobilePhone: Locator
     readonly workPhone: Locator
     readonly fax: Locator
+    readonly emailCurrentPassword: Locator
     readonly saveDetails: Locator
     readonly currentPassword: Locator
     readonly newPassword: Locator
@@ -30,6 +31,7 @@ export class ProfilePage {
         this.mobilePhone = details.locator('#mobile_phone')
         this.workPhone = details.locator('#work_phone')
         this.fax = details.locator('#fax')
+        this.emailCurrentPassword = details.locator('#email_current_password')
         this.saveDetails = details.locator('button[type="submit"]')
         this.currentPassword = password.locator('#current_password')
         this.newPassword = password.locator('#new_password')
