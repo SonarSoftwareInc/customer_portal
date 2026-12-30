@@ -496,10 +496,31 @@ class BillingController extends Controller
      */
     private function payWithExistingPaymentMethod($request): mixed
     {
+        $paymentMethodId = intval($request->input('payment_method'));
+
+        try {
+            $paymentMethods = $this->getPaymentMethods();
+        } catch (Exception $e) {
+            // Callers show the message to the customer, so don't pass on what Sonar said.
+            Log::error($e->getMessage());
+            throw new Exception(utrans('billing.paymentFailedTryAnother'));
+        }
+
+        $isOnAccount = false;
+        foreach ($paymentMethods as $paymentMethod) {
+            if ((int)$paymentMethod->id === $paymentMethodId) {
+                $isOnAccount = true;
+                break;
+            }
+        }
+        if (! $isOnAccount) {
+            throw new Exception(utrans('errors.paymentMethodNotFound'));
+        }
+
         try {
             $result = $this->accountBillingController->makePaymentUsingExistingPaymentMethod(
                 get_user()->account_id,
-                intval($request->input('payment_method')),
+                $paymentMethodId,
                 trim($request->input('amount')),
                 $request->input('payment_tracker_id')
             );
