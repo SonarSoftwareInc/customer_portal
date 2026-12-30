@@ -33,8 +33,13 @@ fi
 # default sudo) never resumes a child process that gets stopped for changing the
 # terminal's settings. apt-get does that whenever its stdin is a terminal.
 # https://bugs.launchpad.net/bugs/2150073
+# Without a terminal, dpkg cannot ask about a config file the admin wrote or
+# edited, such as /etc/containerd/config.toml, and fails unless told to keep it.
 apt_install() {
-    apt-get install -y "$@" </dev/null
+    apt-get install -y \
+        -o Dpkg::Options::=--force-confdef \
+        -o Dpkg::Options::=--force-confold \
+        "$@" </dev/null
 }
 
 if ! [ -x "$(command -v docker)" ]; then
