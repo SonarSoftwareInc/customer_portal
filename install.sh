@@ -29,10 +29,18 @@ if [ $UID != 0 ]; then
     exit 1
 fi
 
+# When this script's output is piped, as README.md shows, sudo-rs (Ubuntu 26.04's
+# default sudo) never resumes a child process that gets stopped for changing the
+# terminal's settings. apt-get does that whenever its stdin is a terminal.
+# https://bugs.launchpad.net/bugs/2150073
+apt_install() {
+    apt-get install -y "$@" </dev/null
+}
+
 if ! [ -x "$(command -v docker)" ]; then
     echo "### docker is not installed, installing it now..."
     apt-get update
-    apt-get install -y ca-certificates curl
+    apt_install ca-certificates curl
     # apt-key was removed in Ubuntu 26.04, so the signing key is stored as a
     # keyring file that the repository entry points to.
     install -m 0755 -d /etc/apt/keyrings
@@ -41,7 +49,7 @@ if ! [ -x "$(command -v docker)" ]; then
     echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" \
         > /etc/apt/sources.list.d/docker.list
     apt-get update
-    apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+    apt_install docker-ce docker-ce-cli containerd.io docker-compose-plugin
 fi
 
 # Docker Compose v2 is required. The legacy standalone docker-compose v1 binary
@@ -52,7 +60,7 @@ if ! docker compose version >/dev/null 2>&1; then
     apt-get update
     # docker-compose-plugin comes from Docker's apt repository. Hosts running
     # Ubuntu's own docker.io package get Compose v2 as docker-compose-v2 instead.
-    apt-get install -y docker-compose-plugin || apt-get install -y docker-compose-v2
+    apt_install docker-compose-plugin || apt_install docker-compose-v2
 fi
 if ! docker compose version >/dev/null 2>&1; then
     echo "### Docker Compose v2 could not be installed. Install it, then run this script again."
@@ -102,20 +110,20 @@ fi
 # lsof is missing from minimal Ubuntu images, and the port check below needs it.
 if ! [ -x "$(command -v lsof)" ]; then
     apt-get update
-    apt-get install -y lsof
+    apt_install lsof
 fi
 
 # curl can also be missing, and the wait for the portal to answer on port 80
 # before the Let's Encrypt renewal method is switched needs it.
 if [ "$SKIP_CERTBOT" != true ] && ! [ -x "$(command -v curl)" ]; then
     apt-get update
-    apt-get install -y curl
+    apt_install curl
 fi
 
 # With --skip-certbot the self-signed certificate is made with openssl.
 if [ "$SKIP_CERTBOT" = true ] && ! [ -x "$(command -v openssl)" ]; then
     apt-get update
-    apt-get install -y openssl
+    apt_install openssl
 fi
 
 if lsof -Pi -sTCP:LISTEN | grep -P ':(80|443)[^0-9]' >/dev/null ; then
