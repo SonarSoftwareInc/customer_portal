@@ -119,8 +119,8 @@ if ! [ -x "$(command -v lsof)" ]; then
 fi
 
 # curl can also be missing, and the wait for the portal to answer on port 80
-# before the Let's Encrypt renewal method is switched needs it.
-if [ "$SKIP_CERTBOT" != true ] && ! [ -x "$(command -v curl)" ]; then
+# needs it.
+if ! [ -x "$(command -v curl)" ]; then
     apt-get update
     apt_install curl
 fi
@@ -419,6 +419,24 @@ fi
 
 $COMPOSE up -d --remove-orphans
 
+# The portal's nginx starts only after its startup scripts finish. Wait until it
+# answers on port 80: Let's Encrypt's challenge files are served from there, and
+# the settings key step below runs 99_init_laravel.sh again, which can fail while
+# the container's own run of it is still clearing and rebuilding the same caches.
+# curl prints the HTTP status code, or 000 while nothing answers.
+echo "### Waiting for the portal to answer on port 80..."
+PORTAL_ANSWERED=true
+deadline=$((SECONDS + 300))
+until [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $NGINX_HOST" \
+        http://127.0.0.1/.well-known/acme-challenge/) == [1-5][0-9][0-9] ]]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "### The portal did not answer on port 80 within 5 minutes. See: sudo $COMPOSE logs app"
+        PORTAL_ANSWERED=false
+        break
+    fi
+    sleep 1
+done
+
 if [ "$SKIP_CERTBOT" = true ]; then
     echo "### HTTPS is left to your proxy. Have it connect to this server over HTTPS on port 443, not port 80:"
     echo "### the portal redirects port 80 to HTTPS, so requests would loop. Let nothing but the proxy reach"
@@ -437,22 +455,6 @@ else
         echo "###   sudo $COMPOSE run --rm --entrypoint \"certbot reconfigure --cert-name $NGINX_HOST --webroot -w /var/www/certbot\" certbot"
         echo "### Running install.sh again would request another certificate."
     }
-
-    # The portal's nginx starts only after its startup scripts finish. Wait until
-    # it answers on port 80, where it serves Let's Encrypt's challenge files from
-    # /var/www/certbot. curl prints the HTTP status code, or 000 while nothing answers.
-    echo "### Waiting for the portal to answer on port 80..."
-    PORTAL_ANSWERED=true
-    deadline=$((SECONDS + 300))
-    until [[ $(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -H "Host: $NGINX_HOST" \
-            http://127.0.0.1/.well-known/acme-challenge/) == [1-5][0-9][0-9] ]]; do
-        if [ "$SECONDS" -ge "$deadline" ]; then
-            echo "### The portal did not answer on port 80 within 5 minutes. See: sudo $COMPOSE logs app"
-            PORTAL_ANSWERED=false
-            break
-        fi
-        sleep 1
-    done
 
     if [ "$PORTAL_ANSWERED" = true ]; then
         echo "### Switching certificate renewal to the webroot method..."
