@@ -22,4 +22,5 @@ return [
     'changePassword' => 'Cambiar Contraseña',
     'emailUsedFor' => 'Este correo electrónico será utilizado para enviar alertas de facturación, notificaciones de servicio y restablecimientos de contraseña.',
     'passwordConfirm--helper' => 'Reingresa la nueva contraseña',
+    'currentPasswordForEmail--helper' => 'Solo es necesaria si cambias tu correo electrónico.',
 ];

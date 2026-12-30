@@ -24,6 +24,7 @@ test.describe('profile', () => {
         await profilePage.goto()
         await profilePage.name.fill('Ada B. Example')
         await profilePage.email.fill('ada.b@example.com')
+        await profilePage.emailCurrentPassword.fill(CUSTOMER.password)
         await profilePage.homePhone.fill('5555550111')
         await profilePage.saveDetails.click()
 

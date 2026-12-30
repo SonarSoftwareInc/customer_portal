@@ -20,6 +20,7 @@ function accountProfileForm(array $overrides = []): array
         'mobile_phone' => '555-555-0100',
         'work_phone' => null,
         'fax' => null,
+        'current_password' => SonarApi::PASSWORD,
     ], $overrides);
 }
 
@@ -119,6 +120,7 @@ describe('showing the profile', function () {
             ->get('/portal/profile')
             ->assertOk()
             ->assertSee('id="profileForm"', false)
+            ->assertSee('id="email_current_password"', false)
             ->assertSee('id="passwordForm"', false)
             ->assertSee('name="current_password"', false)
             ->assertSee('name="new_password_confirmation"', false);
@@ -305,6 +307,83 @@ describe('updating the profile', function () {
         $this->withSession(customerSession())->from('/portal/profile')->patch('/portal/profile', accountProfileForm());
 
         expect(implode(' ', session('errors')->all()))->not->toContain('SQLSTATE');
+    });
+});
+
+describe('changing the email address', function () {
+    it('requires the current password', function () {
+        $this->withSession(customerSession())
+            ->from('/portal/profile')
+            ->patch('/portal/profile', accountProfileForm(['current_password' => null]))
+            ->assertRedirect('/portal/profile')
+            ->assertSessionMissing('success');
+
+        expect(session('errors')->all())->toBe(['Current password is incorrect.'])
+            ->and(sonar()->requestsTo('PATCH', ACCOUNT_CONTACT_PATH))->toBeEmpty();
+    });
+
+    it('is refused when the current password is wrong', function () {
+        $this->withSession(customerSession())
+            ->from('/portal/profile')
+            ->patch('/portal/profile', accountProfileForm(['current_password' => 'not-my-password']))
+            ->assertRedirect('/portal/profile')
+            ->assertSessionMissing('success');
+
+        expect(session('errors')->all())->toBe(['Current password is incorrect.'])
+            ->and(sonar()->requestsTo('PATCH', ACCOUNT_CONTACT_PATH))->toBeEmpty();
+    });
+
+    it('is still required on a retry after a wrong password', function () {
+        $this->withSession(customerSession())
+            ->from('/portal/profile')
+            ->patch('/portal/profile', accountProfileForm(['current_password' => 'not-my-password']));
+
+        $this->withSession(customerSession())
+            ->from('/portal/profile')
+            ->patch('/portal/profile', accountProfileForm(['current_password' => null]))
+            ->assertRedirect('/portal/profile')
+            ->assertSessionMissing('success');
+
+        expect(session('errors')->all())->toBe(['Current password is incorrect.'])
+            ->and(sonar()->requestsTo('PATCH', ACCOUNT_CONTACT_PATH))->toBeEmpty();
+    });
+
+    it('checks the current password against the logged in username', function () {
+        $this->withSession(customerSession())
+            ->patch('/portal/profile', accountProfileForm(['username' => 'someone.else']))
+            ->assertRedirect('/portal/profile')
+            ->assertSessionHas('success');
+
+        $check = sonar()->requestsTo('POST', '/customer_portal/auth');
+
+        expect($check)->toHaveCount(1)
+            ->and($check[0]['body'])->toBe(['username' => SonarApi::USERNAME, 'password' => SonarApi::PASSWORD])
+            ->and(sonar()->requestsTo('PATCH', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
+    });
+
+    it('is not needed to change other details', function () {
+        $this->withSession(customerSession())
+            ->patch('/portal/profile', accountProfileForm([
+                'email_address' => 'ADA@example.com ',
+                'current_password' => null,
+            ]))
+            ->assertRedirect('/portal/profile')
+            ->assertSessionHas('success');
+
+        expect(sonar()->requestsTo('POST', '/customer_portal/auth'))->toBeEmpty()
+            ->and(sonar()->requestsTo('PATCH', ACCOUNT_CONTACT_PATH))->toHaveCount(1);
+    });
+
+    it('never flashes the current password back to the form', function () {
+        sonar()->failWith('PATCH', ACCOUNT_CONTACT_PATH, 422, 'The email address has already been taken.');
+
+        $this->withSession(customerSession())
+            ->from('/portal/profile')
+            ->patch('/portal/profile', accountProfileForm())
+            ->assertRedirect('/portal/profile')
+            ->assertSessionHasInput('email_address', 'ada.lovelace@example.com');
+
+        expect(session()->getOldInput())->not->toHaveKey('current_password');
     });
 });
 

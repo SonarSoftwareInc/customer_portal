@@ -183,7 +183,7 @@ it('stays logged in after the customer changes their own email address', functio
     sonar()->respondWith('PATCH', authContactPath(), $saved);
 
     $this->withSession(customerSession())
-        ->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'Ada.New@example.com'])
+        ->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'Ada.New@example.com', 'current_password' => SonarApi::PASSWORD])
         ->assertSessionHas('success');
     authContactInSonar(['email_address' => 'ada.new@example.com']);
 
@@ -329,7 +329,7 @@ describe('requests that overlap a change of the email address', function () {
     it('keeps the browser that made the change logged in when a slower request restores its old session', function () {
         $saved = ['id' => SonarApi::CONTACT_ID, 'username' => SonarApi::USERNAME, 'email_address' => 'ada.new@example.com'];
         sonar()->respondWith('PATCH', authContactPath(), $saved);
-        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'Ada.New@example.com'])
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'Ada.New@example.com', 'current_password' => SonarApi::PASSWORD])
             ->assertSessionHas('success');
         authContactInSonar(['email_address' => 'ada.new@example.com']);
 
@@ -349,7 +349,7 @@ describe('requests that overlap a change of the email address', function () {
     });
 
     it('still logs that browser out when Sonar staff change the address again', function () {
-        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com']);
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com', 'current_password' => SonarApi::PASSWORD]);
         authContactInSonar(['email_address' => 'someone.else@example.com']);
 
         $this->get('/portal/profile')->assertRedirect('/');
@@ -357,7 +357,7 @@ describe('requests that overlap a change of the email address', function () {
 
     it('does not expect an address that Sonar refused', function () {
         sonar()->failWith('PATCH', authContactPath(), 422, 'That address is not acceptable.');
-        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com'])
+        $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com', 'current_password' => SonarApi::PASSWORD])
             ->assertSessionMissing('success');
         authContactInSonar(['email_address' => 'ada.new@example.com']);
 
@@ -368,7 +368,7 @@ describe('requests that overlap a change of the email address', function () {
 it('logs out another browser when the customer changes their email address', function () {
     $this->withSession(customerSession())->get('/portal/profile')->assertOk();
     $this->withCookie(session()->getName(), session()->getId());
-    $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com'])
+    $this->patch('/portal/profile', ['name' => 'Ada Example', 'email_address' => 'ada.new@example.com', 'current_password' => SonarApi::PASSWORD])
         ->assertSessionHas('success');
     authContactInSonar(['email_address' => 'ada.new@example.com']);
 

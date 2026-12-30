@@ -55,6 +55,21 @@
                   </div>
                </div>
                <div class="col-12 col-md-6">
+                  <!-- Current password, needed to change the email address -->
+                  <div class="form-group">
+                     <!-- Label -->
+                     <label class="mb-1">
+                        {{utrans("profile.currentPassword")}}
+                     </label>
+                     <!-- Form text -->
+                     <small class="form-text text-muted">
+                        {{utrans("profile.currentPasswordForEmail--helper")}}
+                     </small>
+                     <!-- Input -->
+                     {{ html()->password("current_password")->attributes(['id' => 'email_current_password', 'class' => 'form-control', 'autocomplete' => 'current-password']) }}
+                  </div>
+               </div>
+               <div class="col-12 col-md-6">
                   <!-- Phone -->
                   <div class="form-group">
                      <!-- Label -->

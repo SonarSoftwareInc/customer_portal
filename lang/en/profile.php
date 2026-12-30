@@ -22,4 +22,5 @@ return [
     'changePassword' => 'Change Password',
     'emailUsedFor' => 'This email will be used to send billing alerts, service notifications and password resets.',
     'passwordConfirm--helper' => 'Re-type new password',
+    'currentPasswordForEmail--helper' => 'Required only when changing your email address.',
 ];

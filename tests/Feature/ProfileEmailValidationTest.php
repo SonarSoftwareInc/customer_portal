@@ -107,6 +107,7 @@ class ProfileEmailValidationTest extends TestCase
 
         $response->assertRedirect('/portal/profile');
         $response->assertSessionHasErrors();
+        $response->assertSessionDoesntHaveErrors('current_password');
         $response->assertSessionHasInput('email_address', 'user@example');
     }
 
@@ -131,6 +132,7 @@ class ProfileEmailValidationTest extends TestCase
                 'mobile_phone' => '5555550100',
                 'home_phone' => '5555550100',
                 'fax' => '5555550100',
+                'current_password' => 'jane-password',
             ]);
     }
 
