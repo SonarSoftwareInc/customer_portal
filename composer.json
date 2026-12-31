@@ -18,7 +18,7 @@
         "laravel/tinker": "^3.0",
         "gocardless/gocardless-pro": "^8.27",
         "stripe/stripe-php": "^24.0",
-        "sonarsoftwareinc/customer_portal_framework": "^2.0.8",
+        "sonarsoftwareinc/customer_portal_framework": "^2.0.10",
         "spatie/laravel-csp": "^3.0",
         "guzzlehttp/guzzle": "^7.2",
         "spatie/laravel-ray": "^1.32",

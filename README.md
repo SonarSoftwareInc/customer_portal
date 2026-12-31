@@ -79,6 +79,7 @@ Set up your proxy to:
 
 * Connect to the portal server over HTTPS on port 443. Do not send requests to port 80: the portal redirects them to HTTPS, so they would loop.
 * Pass the original `Host` header through, and set `X-Forwarded-For` to the customer's address.
+* Wait at least 240 seconds for an answer. A payment can take that long, and if your proxy gives up first, the customer sees an error for a payment that may have gone through. nginx waits 60 seconds unless `proxy_read_timeout` is set. If your provider does not let you raise the limit, set it as high as it allows.
 
 Then make sure nothing but your proxy can reach the portal server on ports 80 and 443, with a firewall or your hosting provider's network rules. Otherwise customers can go around the proxy, and if `TRUSTED_PROXIES` is `*`, they can choose the address the portal sees for them. See [UPGRADE.md](UPGRADE.md).
 
@@ -92,6 +93,7 @@ location / {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 240s;
 
     # To verify the portal's certificate, with the CA that issued it:
     # proxy_ssl_verify on;

@@ -152,6 +152,8 @@ class PayPalController extends Controller
                 $transaction->related_resources[0]->sale->id
             );
         } catch (Exception $e) {
+            // Sonar may have recorded it all the same.
+            (new BillingController)->rememberUnknownOutcome();
             $error = utrans('errors.failedToApplyPaypalPayment');
 
             return view('pages.paypal.error', compact('error'));

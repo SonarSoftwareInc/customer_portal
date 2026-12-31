@@ -45,6 +45,11 @@ server {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         client_max_body_size 8M;
+
+        # Saving a card and paying with it takes two requests to Sonar, each of
+        # which may wait 100 seconds for a payment processor. Giving up sooner
+        # would hide the result of a payment that went through.
+        fastcgi_read_timeout 240s;
     }
 
     location ~* \.php(/|$) {

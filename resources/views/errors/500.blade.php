@@ -27,6 +27,9 @@
                         @if($exception->getMessage() == 'You are not authorized to perform that action')
                             {{-- Not escaped: the text is the portal's own and links to the readme. --}}
                             {!! trans("errors.apiPermissionsFailure", [], $errorLanguage) !!}
+                        @elseif(session('outcome_unknown') && session('errors'))
+                            {{-- A warning not to pay again, which "try again later" must not replace. --}}
+                            {{session('errors')->first()}}
                         @else
                             {{trans("errors.unexpectedError", [], $errorLanguage)}}
                         @endif
