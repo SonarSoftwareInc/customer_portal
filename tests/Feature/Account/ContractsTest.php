@@ -121,17 +121,15 @@ describe('downloading a signed agreement', function () {
         expect($response->getContent())->toBe($pdf);
     });
 
-    it('only ever asks Sonar for a contract of the logged in account', function () {
-        // Contract 8500 belongs to account 1002. Sonar scopes the lookup to the
-        // account in the URL, so the portal must always put its own customer there.
+    it('only asks Sonar for the PDF of an agreement on the logged in account', function () {
+        // Contract 8500 belongs to account 1002, so it is not in this customer's list.
         sonar()->respondWith('GET', '/accounts/1002/contracts/8500/base64', ['base64' => base64_encode('%PDF secret')]);
-        sonar()->failWith('GET', ACCOUNT_CONTRACTS_PATH.'/8500/base64', 404, 'Contract not found.');
 
         $response = $this->withSession(customerSession())->get('/portal/agreements/8500');
 
-        expect($response->isSuccessful())->toBeFalse()
-            ->and($response->getContent())->not->toContain('%PDF secret')
-            ->and(array_column(sonar()->requestsBeyondContact(), 'path'))->toBe([ACCOUNT_CONTRACTS_PATH.'/8500/base64']);
+        $response->assertNotFound();
+        expect($response->getContent())->not->toContain('%PDF secret')
+            ->and(array_column(sonar()->requestsBeyondContact(), 'path'))->toBe([ACCOUNT_CONTRACTS_PATH]);
     });
 
     it('answers "not found" for an agreement that cannot be downloaded', function (string $id) {
@@ -141,9 +139,17 @@ describe('downloading a signed agreement', function () {
             ->get('/portal/agreements/'.$id)
             ->assertNotFound();
     })->with([
-        'one Sonar does not have on this account' => ['8500'],
+        'one that is not on this account' => ['8500'],
         'an id that is not a number' => ['abc'],
     ]);
+
+    it('answers "not found" when Sonar does not return the PDF of an agreement on the account', function () {
+        sonar()->failWith('GET', ACCOUNT_CONTRACTS_PATH.'/8002/base64', 404, 'Contract not found.');
+
+        $this->withSession(customerSession())
+            ->get('/portal/agreements/8002')
+            ->assertNotFound();
+    });
 });
 
 describe('when agreements are switched off', function () {

@@ -32,6 +32,12 @@ class ContractController extends Controller
         }
 
         try {
+            // Only the agreements the list page shows can be downloaded.
+            $contracts = $this->apiController->getContracts(get_user()->account_id, 1);
+            if (! collect($contracts)->contains(fn ($contract) => $contract->getId() === (int) $id)) {
+                abort(404);
+            }
+
             $base64 = $this->apiController->getSignedContractAsBase64(get_user()->account_id, (int) $id);
         } catch (ApiException $e) {
             abort(404);
